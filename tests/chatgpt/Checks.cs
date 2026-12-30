@@ -364,6 +364,8 @@ public static class Checks
         Ok(r.Count == 61 && held < 6000000, "60 logs with long lines hold " + held / 1000000 + " MB"); GC.KeepAlive(rig.Logs);
     }
 
+    static void Age(string f, int days) { DateTime d = DateTime.UtcNow.AddDays(-days); File.SetCreationTimeUtc(f, d); File.SetLastWriteTimeUtc(f, d); }
+
     static void Many()
     {
         Rig rig = new Rig(); DateTime t = rig.Now.AddMinutes(-5); 
@@ -374,8 +376,18 @@ public static class Checks
         Dictionary<string, string> got = new Dictionary<string, string>(); foreach (object x in all) got[(string)F(x, "Id")] = (string)F(x, "State");
         Ok(got.ContainsKey("task-1009") && got["task-1009"] == "working" && got.ContainsKey("task-10") && got["task-10"] == "done" && !got.ContainsKey("task-9"), "the newest of too many logs are the ones read");
         // Only the last 30 days that have any
-        Rig r = new Rig(); for (int i = 0; i < 40; i++) Append(r.File("d", i * 9), Meta(t, "day-" + i) + Start(t));
-        r.Expect("day-29", "working 0", "the 30th day"); r.Expect("day-30", "none 0", "the 31st day");
+        Rig r = new Rig(); for (int i = 0; i < 40; i++) { string f = r.File("d", i * 9); Append(f, Meta(t, "day-" + i) + Start(t) + Done(t, "Ok")); Age(f, i * 9); }
+        r.Expect("day-29", "done 0", "the 30th day"); r.Expect("day-30", "none 0", "the 31st day");
+        // ... and an older task that is picked up again: its log grows, or is unpacked into a new file
+        string grown = r.File("d", 35 * 9); Append(grown, Start(t)); Age(grown, 35 * 9);
+        Same(r.State("day-35", r.Logs), "working 0", "an old task goes on, its file's time still old");
+        Append(grown, Done(t, "Ok")); Age(grown, 35 * 9); Same(r.State("day-35", r.Logs), "done 0", "and finishes");
+        string unpacked = r.File("d", 39 * 9); File.Delete(unpacked); Append(unpacked, Meta(t, "day-39") + Start(t)); File.SetLastWriteTimeUtc(unpacked, r.Now.AddDays(-300));
+        r.Expect("day-39", "working 0", "an old task unpacked again"); r.Expect("day-38", "none 0", "the others stay out");
+        // Many old ones cost little
+        Rig o = new Rig(); for (int i = 0; i < 31; i++) Append(o.File("n", i), Meta(t, "n-" + i));
+        for (int i = 0; i < 2000; i++) { string f = o.File("o" + i, 40 + i % 60); File.WriteAllText(f, Meta(t, "o-" + i)); Age(f, 40); }
+        o.Read(o.Logs, 1); s.Restart(); o.Read(o.Logs, 5); output.Add("  2000 old logs: " + s.ElapsedMilliseconds / 5 + " ms a listing"); Ok(s.ElapsedMilliseconds < 5000, "2000 old logs took " + s.ElapsedMilliseconds / 5 + " ms");
     }
 
     // ---- The open task ----

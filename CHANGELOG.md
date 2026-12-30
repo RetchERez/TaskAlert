@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 - December 30, 2026
+
+- Going on with an old ChatGPT task gives it a pet again, however long ago it began
+
 ## 1.1.0 - December 30, 2026
 
 - After a restart or a power cut, only what's really open gets a pet; pets from before no longer come back, except the ones you keep

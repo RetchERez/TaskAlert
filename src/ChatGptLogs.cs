@@ -434,26 +434,57 @@ namespace TaskAlert
             return g.Replying && Fresh(g.LastUtc, now, appStarted, QuietReply);
         }
 
-        // sessions\2026\12\29\rollout-....jsonl: the last 30 days that have any, and whatever is known already.
+        // Logs from older days: how long each was when first seen, and those picked up again since.
+        readonly Dictionary<string, long> oldLengths = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        readonly HashSet<string> resumed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // sessions\2026\12\29\rollout-....jsonl: the last 30 days that have any, and older tasks that were picked up again.
         void ListLogs(DateTime now)
         {
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             List<string> closed = new List<string>();   // can't be listed right now: keep what's known in there
-            int days = 0;
+            int days = 0, older = 0, looked = 0;
             foreach (string year in Newest(System.IO.Path.Combine(root, "sessions"), true, closed))
                 foreach (string month in Newest(year, true, closed))
                     foreach (string day in Newest(month, true, closed))
                     {
-                        if (++days > 30) break;
+                        bool old = ++days > 30;
+                        if (older >= 200 || looked >= 5000) break;
                         foreach (string f in Newest(day, false, closed))
                         {
-                            if (seen.Count >= 1000) break;
+                            if (old)
+                            {
+                                if (older >= 200 || ++looked > 5000) break;
+                                if (!PickedUp(f, now)) continue;
+                                older++;
+                            }
+                            else if (seen.Count >= 1000) break;
                             seen.Add(f);
                             if (!logs.ContainsKey(f)) logs[f] = new GptLog(f);
                         }
                     }
             foreach (string f in new List<string>(logs.Keys))
                 if (!seen.Contains(f) && !closed.Exists(delegate (string d) { return f.StartsWith(d + "\\", StringComparison.OrdinalIgnoreCase); })) logs.Remove(f);
+        }
+
+        // A task keeps the folder of the day it began. ChatGPT packs old logs away and writes them anew when you go on with
+        // one, so its file is new; one that wasn't packed grows. (Its time alone may stay old until ChatGPT closes it.)
+        bool PickedUp(string f, DateTime now)
+        {
+            if (resumed.Contains(f)) return true;
+            try
+            {
+                FileInfo fi = new FileInfo(f);
+                long length = fi.Length, before;
+                bool known = oldLengths.TryGetValue(f, out before);
+                if (!known) oldLengths[f] = length;
+                DateTime since = now.AddDays(-2);
+                if (!(known && length > before) && fi.CreationTimeUtc < since && fi.LastWriteTimeUtc < since) return false;
+                resumed.Add(f);
+                return true;
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         // The numbered folders in a folder, or the logs in it: newest first, going by their names.
