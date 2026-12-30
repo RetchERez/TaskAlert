@@ -1,0 +1,45 @@
+# Helpers count for the task they came from, also helpers of helpers
+#log a
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#log b
+{"timestamp":"T-880","ordinal":1,"type":"session_meta","payload":{"session_id":"help-b","id":"help-b","parent_thread_id":"task-a","cwd":"C:\\made-up","source":{"subagent":{"thread_spawn":{"parent_thread_id":"task-a","depth":1}}},"base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-879","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 1
+#expect help-b none 0
+#log a
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#expect task-a working 1
+#log c
+{"timestamp":"T-860","ordinal":1,"type":"session_meta","payload":{"session_id":"help-c","id":"help-c","parent_thread_id":"help-b","cwd":"C:\\made-up","source":{"subagent":{"thread_spawn":{"parent_thread_id":"help-b","depth":1}}},"base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-859","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 2
+#log b
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"Shall I?","duration_ms":5}}
+#expect task-a working 1
+#log c
+{"timestamp":"T-840","ordinal":1,"type":"event_msg","payload":{"type":"turn_aborted","turn_id":"turn","reason":"interrupted"}}
+#expect task-a done 0
+# One whose task is unknown, and two that name each other
+#log d
+{"timestamp":"T-830","ordinal":1,"type":"session_meta","payload":{"session_id":"help-d","id":"help-d","parent_thread_id":"gone","cwd":"C:\\made-up","source":{"subagent":{"thread_spawn":{"parent_thread_id":"gone","depth":1}}},"base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-829","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#log e
+{"timestamp":"T-828","ordinal":1,"type":"session_meta","payload":{"session_id":"help-e","id":"help-e","parent_thread_id":"help-f","cwd":"C:\\made-up","source":{"subagent":{"thread_spawn":{"parent_thread_id":"help-f","depth":1}}},"base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-827","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#log f
+{"timestamp":"T-826","ordinal":1,"type":"session_meta","payload":{"session_id":"help-f","id":"help-f","parent_thread_id":"help-e","cwd":"C:\\made-up","source":{"subagent":{"thread_spawn":{"parent_thread_id":"help-e","depth":1}}},"base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-825","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a done 0
+# A helper's log that starts with a copy of its task's: that card, reply and command are not its own
+#log g
+{"timestamp":"T-820","ordinal":1,"type":"session_meta","payload":{"session_id":"help-g","id":"help-g","parent_thread_id":"task-a","cwd":"C:\\made-up","source":{"subagent":{"thread_spawn":{"parent_thread_id":"task-a","depth":1}}},"base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-880","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_1"}}
+{"timestamp":"T-879","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c1","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": 41}"}]}}
+#expect task-a working 1
+{"timestamp":"T-810","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 1
+{"timestamp":"T-800","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#expect task-a done 0

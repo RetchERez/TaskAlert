@@ -1,0 +1,20 @@
+# A reply starts and ends; a stopped one; another tool's task and one without a reply are left out
+#log a
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+#expect task-a none 0
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T-889","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"Paint a boat","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-800","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#expect task-a done 0
+{"timestamp":"T-700","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-650","ordinal":1,"type":"event_msg","payload":{"type":"turn_aborted","turn_id":"turn","reason":"interrupted"}}
+#expect task-a done 0
+{"timestamp":"T-600","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+#log b
+{"timestamp":"T-500","ordinal":1,"type":"session_meta","payload":{"session_id":"task-b","id":"task-b","cwd":"C:\\made-up","source":"cli","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-490","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-b none 0
+#expect task-a working 0

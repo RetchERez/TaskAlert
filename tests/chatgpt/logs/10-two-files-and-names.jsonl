@@ -1,0 +1,21 @@
+# Two files for one task: the newer one counts, once it says anything
+#log a
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-880","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"Red?","duration_ms":5}}
+#log b 1
+{"timestamp":"T-870","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+#expect task-a needs 0
+{"timestamp":"T-860","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#expect task-a done 0
+#log a
+{"timestamp":"T-840","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+# Names: the last one counts
+#name task-a First name
+#expect task-a working 0 First name
+#name task-b Other
+#name task-a Zweiter Näme 😀
+#expect task-a working 0 Zweiter Näme 😀

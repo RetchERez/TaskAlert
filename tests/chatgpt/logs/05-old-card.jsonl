@@ -1,0 +1,18 @@
+# A card nobody answered for a day
+#log a
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-880","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_1"}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#now 85500
+#expect task-a needs 0
+#now 85530
+#expect task-a done 0
+# New entries don't make the card younger; a new card counts on its own
+{"timestamp":"T+85530","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T+85531","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_2"}}
+#expect task-a needs 0
+{"timestamp":"T+85532","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T+85532","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0

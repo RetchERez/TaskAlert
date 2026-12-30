@@ -1,0 +1,55 @@
+# One question, answered; the reply went on meanwhile
+#log a
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-880","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_1"}}
+#expect task-a needs 0
+{"timestamp":"T-879","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","id":"o","call_id":"call_1","output":"ok"}}
+#expect task-a needs 0
+{"timestamp":"T-860","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_1\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-860","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_1\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#expect task-a done 0
+# Several questions: all must be answered; answered one by one and together
+{"timestamp":"T-840","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-830","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}, {\"id\": \"q1\", \"question\": \"Tea or juice?\"}, {\"id\": \"q2\", \"question\": \"Tea or juice?\"}]}","call_id":"call_2"}}
+{"timestamp":"T-820","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#expect task-a needs 0
+{"timestamp":"T-810","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-810","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a needs 0
+{"timestamp":"T-809","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-809","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a needs 0
+{"timestamp":"T-800","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 2]\", \"answer\": \"Tea\"}, {\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 1]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-800","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 2]\", \"answer\": \"Tea\"}, {\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_2\\\", 1]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a done 0
+# Two cards at once, and an answer to a card nobody knows
+{"timestamp":"T-790","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-780","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_3"}}
+{"timestamp":"T-779","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_4"}}
+{"timestamp":"T-770","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_3\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-770","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_3\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a needs 0
+{"timestamp":"T-769","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_9\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-769","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_9\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a needs 0
+# You write something else instead
+{"timestamp":"T-760","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"Never mind, use blue","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-750","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#expect task-a done 0
+# Stopped with a card open
+{"timestamp":"T-740","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-730","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_5"}}
+#expect task-a needs 0
+{"timestamp":"T-720","ordinal":1,"type":"event_msg","payload":{"type":"turn_aborted","turn_id":"turn","reason":"interrupted"}}
+#expect task-a done 0
+# A card without readable questions is one question
+{"timestamp":"T-710","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-705","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":"{broken","call_id":"call_6"}}
+#expect task-a needs 0
+{"timestamp":"T-700","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_6\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-700","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_6\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0

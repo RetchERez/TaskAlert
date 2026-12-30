@@ -1,0 +1,31 @@
+# Silent for 30 minutes: a reply or helper no longer counts. A command left running: an hour
+#log a
+{"timestamp":"T-100","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T+0","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#log b
+{"timestamp":"T-100","ordinal":1,"type":"session_meta","payload":{"session_id":"task-b","id":"task-b","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-90","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-80","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#log c
+{"timestamp":"T-70","ordinal":1,"type":"session_meta","payload":{"session_id":"help-c","id":"help-c","parent_thread_id":"task-b","cwd":"C:\\made-up","source":{"subagent":{"thread_spawn":{"parent_thread_id":"task-b","depth":1}}},"base_instructions":{"text":"Invented."}}}
+{"timestamp":"T+0","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#log d
+{"timestamp":"T-100","ordinal":1,"type":"session_meta","payload":{"session_id":"task-d","id":"task-d","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-90","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-80","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c1","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": 41}"}]}}
+{"timestamp":"T+0","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#now 1790
+#expect task-a working 0
+#expect task-b working 1
+#expect task-d working 1
+#now 1801
+#expect task-a done 0
+#expect task-b done 0
+#expect task-d working 1
+#now 3590
+#expect task-d working 1
+#now 3601
+#expect task-d done 0
+#log a
+{"timestamp":"T+3601","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"Go on","text_elements":[]}]}}}
+#expect task-a working 0

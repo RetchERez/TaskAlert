@@ -1,0 +1,263 @@
+# Entries that only talk about the others; every field with a wrong type; broken escapes
+#log a
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-880","ordinal":1,"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\"}} <send_user_message_question_reply>"}]}}
+{"timestamp":"T-879","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","id":"o","call_id":"c1","output":"Has \"type\":\"event_msg\",\"task_complete\",\"chunk_id\" and session_id"}}
+{"timestamp":"T-878","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","id":"o","call_id":"c1","output":"{\"chunk_id\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["}}
+#expect task-a working 0
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":null}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":null}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":null,"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":null,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":null,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":null}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":null,"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":null}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":null,"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":null}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": null, \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": null}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": null}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": null, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":null}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":5}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":5}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":5,"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":5,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":5,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":5}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":5,"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":5}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":5,"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":5}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": 5, \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": 5}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":5}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":1.5}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":1.5}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":1.5,"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":1.5,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":1.5,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":1.5}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":1.5,"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":1.5}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":1.5,"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":1.5}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": 1.5, \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": 1.5}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": 1.5}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":1.5}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":true}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":true}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":true,"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":true,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":true,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":true}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":true,"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":true}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":true,"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":true}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": true, \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": true}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": true}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": true, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":true}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":[]}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":[]}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":[],"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":[],"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":[]}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":[],"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":[],"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":[]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": [], \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": []}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": []}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": [], \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":[]}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":{},"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":{},"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":{},"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":{}}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":{},"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":{}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":{},"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":{}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": {}, \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": {}}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": {}}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": {}, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":{}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":[[]]}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":[[]]}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[[]],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":[[]],"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":[[]],"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":[[]]}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":[[]],"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[[]]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":[[]],"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":[[]]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": [[]], \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": [[]]}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": [[]]}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": [[]], \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":[[]]}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":""}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":""}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":"","process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"","content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"","content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":""}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"","content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":""}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"","output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":""}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": \"\"}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": \"\"}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": \"\", \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"x"}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"x"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":{"type":"x"},"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":{"type":"x"},"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":{"type":"x"},"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":{"type":"x"}}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":{"type":"x"},"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":{"type":"x"}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":{"type":"x"},"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":{"type":"x"}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": {\"type\": \"x\"}, \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": {\"type\": \"x\"}}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": {\"type\": \"x\"}}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": {\"type\": \"x\"}, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":{"type":"x"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":"\u0000"}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":"\u0000"}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":"\u0000","process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"\u0000","content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"\u0000","content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":"\u0000"}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"\u0000","content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":"\u0000"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"\u0000","output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":"\u0000"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"\\u0000\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": \"\\u0000\"}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": \"\\u0000\"}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": \"\\u0000\", \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":"\u0000"}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":1000000000000000000000000000000}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":1000000000000000000000000000000}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":1000000000000000000000000000000,"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":1000000000000000000000000000000,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":1000000000000000000000000000000,"content":[],"process_id":"1"}}}
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","content":[],"process_id":1000000000000000000000000000000}}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":1000000000000000000000000000000,"content":"send_user_message_question_reply"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":1000000000000000000000000000000}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":1000000000000000000000000000000,"output":"session_id"}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":1000000000000000000000000000000}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": 1000000000000000000000000000000, \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": 1000000000000000000000000000000}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3, \"exit_code\": 1000000000000000000000000000000}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1000000000000000000000000000000, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": -3}"}]}}
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input","arguments":"{}","call_id":1000000000000000000000000000000}}
+#expect task-a working 0
+{"timestamp":"T-860","type":"event_msg","payload":{"type":"task_complete","last_agent_message":"\uZZZZ"}}
+{"timestamp":"T-860","type":"event_msg","payload":{"type":"task_complete","last_agent_message":"\ud83d"
+{"timestamp":"T-860","type":"event_msg","payload":{"type":"task_complete","x":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}
+null
+[]
+{}
+}{
+
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":null,"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":5,"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":1.5,"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":true,"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":[],"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":{},"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":[[]],"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":"","call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":{"type":"x"},"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":"\u0000","call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_7"}}
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","arguments":1000000000000000000000000000000,"call_id":"call_7"}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>"}]}}
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"<send_user_message_question_reply>[{\"questionItemId\": \"[\\\"request_user_input_async\\\", \\\"call_7\\\", 0]\", \"answer\": \"Tea\"}]</send_user_message_question_reply>","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-845","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input_async","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_8"}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>x"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[]"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[null]"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[5]"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>{\"questionItemId\":5}"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\":\"x\"}]"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\":\"[1,2,3]\"}]"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\":\"[\\\"a\\\",\\\"call_8\\\",\\\"0\\\"]\"}]"}]}}
+{"timestamp":"T-844","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>[{\"questionItemId\":\"[\\\"a\\\",\\\"call_8\\\",7]\"}]"}]}}
+#expect task-a needs 0
+{"timestamp":"T-843","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"Stop asking","text_elements":[]}]}}}
+#expect task-a working 0
+{"timestamp":"T-840","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"All finished.","duration_ms":5}}
+#expect task-a done 0

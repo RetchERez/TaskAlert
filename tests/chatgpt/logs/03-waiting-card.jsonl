@@ -1,0 +1,14 @@
+# A card the reply waits for: open until its own result
+#log a
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-880","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}, {\"id\": \"q1\", \"question\": \"Tea or juice?\"}]}","call_id":"call_1"}}
+#expect task-a needs 0
+{"timestamp":"T-870","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","id":"o","call_id":"call_0","output":"other"}}
+#expect task-a needs 0
+{"timestamp":"T-860","ordinal":1,"type":"response_item","payload":{"type":"function_call_output","id":"o","call_id":"call_1","output":"{\"answers\":{}}"}}
+#expect task-a working 0
+{"timestamp":"T-850","ordinal":1,"type":"response_item","payload":{"type":"function_call","id":"f","name":"request_user_input","arguments":"{\"questions\": [{\"id\": \"q0\", \"question\": \"Tea or juice?\"}]}","call_id":"call_2"}}
+#expect task-a needs 0
+{"timestamp":"T-840","ordinal":1,"type":"event_msg","payload":{"type":"turn_aborted","turn_id":"turn","reason":"interrupted"}}
+#expect task-a done 0

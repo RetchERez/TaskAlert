@@ -1,0 +1,54 @@
+# A reply that ends with a question needs you until you write or the next reply
+#log a
+{"timestamp":"T-900","ordinal":1,"type":"session_meta","payload":{"session_id":"task-a","id":"task-a","cwd":"C:\\made-up","source":"vscode","base_instructions":{"text":"Invented."}}}
+{"timestamp":"T-890","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T-885","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"Shall I paint it red?","duration_ms":5}}
+#expect task-a needs 0
+{"timestamp":"T-880","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T-875","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"**Shall I paint it red?**\n","duration_ms":5}}
+#expect task-a needs 0
+{"timestamp":"T-870","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T-865","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"He said \"red?\"","duration_ms":5}}
+#expect task-a needs 0
+{"timestamp":"T-860","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T-855","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"He said “red?”","duration_ms":5}}
+#expect task-a needs 0
+{"timestamp":"T-850","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T-845","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"(or blue?)","duration_ms":5}}
+#expect task-a needs 0
+{"timestamp":"T-840","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+#expect task-a working 0
+{"timestamp":"T-835","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"赤にしますか？","duration_ms":5}}
+#expect task-a needs 0
+{"timestamp":"T-800","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":"Yes please","text_elements":[]}]}}}
+#expect task-a done 0
+{"timestamp":"T-790","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-780","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"Why red? Because it looks good.","duration_ms":5}}
+#expect task-a done 0
+{"timestamp":"T-770","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-760","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":null,"duration_ms":5}}
+#expect task-a done 0
+{"timestamp":"T-750","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-740","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"?","duration_ms":5}}
+#expect task-a needs 0
+{"timestamp":"T-730","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-720","ordinal":1,"type":"event_msg","payload":{"type":"turn_aborted","turn_id":"turn","reason":"interrupted"}}
+#expect task-a done 0
+# Also while a command still runs
+{"timestamp":"T-710","ordinal":1,"type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}
+{"timestamp":"T-705","ordinal":1,"type":"response_item","payload":{"type":"custom_tool_call_output","id":"o","call_id":"c1","output":[{"type":"input_text","text":"Script completed"},{"type":"input_text","text":"{\"chunk_id\": \"ab12\", \"wall_time_seconds\": 1.5, \"original_token_count\": 3, \"output\": \"text\", \"session_id\": 41}"}]}}
+{"timestamp":"T-700","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"Shall I stop it?","duration_ms":5}}
+#expect task-a needs 1
+{"timestamp":"T-690","ordinal":1,"type":"event_msg","payload":{"type":"item_completed","turn_id":"turn","item":{"type":"CommandExecution","id":"c","process_id":"41","command":["x"],"status":"completed","aggregated_output":"ok","exit_code":0}}}
+#expect task-a needs 0
+# A day later it is old news
+{"timestamp":"T-680","ordinal":1,"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"And now?","duration_ms":5}}
+#now 85700
+#expect task-a needs 0
+#now 85800
+#expect task-a done 0

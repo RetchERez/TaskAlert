@@ -1,0 +1,60 @@
+# Security
+
+No program can promise to be unhackable. This page says what TaskAlert can do, what it can't, and what it can't protect you from.
+
+## Where to get it
+
+The only official downloads are on [this repository's Releases page](https://github.com/RetchERez/TaskAlert/releases), or you can [build your own copy](README.md#build-from-source). If you find TaskAlert.exe anywhere else, don't run it.
+
+The program has no code-signing certificate, so Windows may warn about an unknown publisher. Each release lists the SHA-256 of its files; to check yours, run `Get-FileHash TaskAlert.exe` in PowerShell and compare.
+
+## What it can do
+
+- Read the names of buttons, links and sessions in Claude's window, through the accessibility interface Windows has for screen readers
+- Read Claude Code's logs in `%USERPROFILE%\.claude\projects`
+- Read Codex's logs in `%USERPROFILE%\.codex\sessions`, the task names in `session_index.jsonl`, and one entry of the database `.codex-global-state.sqlite` that says which task is open
+- Open a session in Claude, by clicking it in Claude's list, or a task in ChatGPT, through the `codex://` link ChatGPT registers with Windows; only when you ask for it
+- Write its own files in `%LOCALAPPDATA%\TaskAlert`, and its startup, Start menu and uninstall entries for your Windows user
+- Start itself, Notepad, Explorer and Windows' taskbar settings, and Windows' command prompt to finish uninstalling
+- Turn on Windows 10's "Always show all icons" option and restart Explorer, after asking you
+
+Claude's and ChatGPT's logs contain your chats, and TaskAlert has to open them to see the status. It only looks in them for names and for signs that something started, ended or asked you a question. It opens both apps' files for reading only.
+
+## What it can't do
+
+- **Go online.** It has no networking code, and every build is checked for known networking code, addresses and libraries. The optional deck plugins connect only to the deck's own app on the same PC (127.0.0.1)
+- **Spy.** It has no code to record your keys, read your clipboard, take pictures of your screen, or look up your hardware or network. Every build is checked against a [short list](tools/check-offline.ps1) of the only Windows functions it may use
+- **Change what an app does.** It never writes to Claude's or ChatGPT's files or settings
+- **Change things for other users.** It never asks for administrator rights
+
+One item on that list can send mouse input. When you press a deck key, TaskAlert sends an empty mouse event, which moves and clicks nothing, because Windows otherwise won't let it bring the app to the front.
+
+## What its files hold
+
+- **Names** of the sessions and tasks with pets, and of ones you mute or keep. Windows encrypts them for your Windows account (DPAPI), so another user, or someone with a copy of the files, can't read them
+- **Your settings**, in plain text; they hold no passwords, and no setting can start a program
+- **Key pictures**, only with a deck plugin installed; they show shortened names unless Private Mode is on or the PC is locked, and are not encrypted
+- **A log**, only if you turn one on; it leaves names out unless you choose to have them there, and it turns itself off and is deleted after 7 days unless you pick another time
+- **A troubleshooting report**, only if you run the scan; it has no session names or chat text, and is deleted the next time TaskAlert starts
+
+What was said in a session or task is never saved. The [README](README.md#what-it-keeps-on-disk) lists every file.
+
+Windows may keep pop-ups, with the names in them, in its own notification history, even after you uninstall. Private Mode keeps names out of new ones; they're also left out while the PC is locked.
+
+Windows can remember the hover text of tray icons, so each new pet first appears as "TaskAlert" and not under its name.
+
+You can see and clear what's saved in **Settings... > Privacy**. Uninstalling deletes the whole folder.
+
+## What it can't protect you from
+
+- **Someone already in your Windows account.** They can change this app's files, as they can any of yours, and a program running as you can read the encrypted names, because Windows unlocks them for your account
+- **A copy from somewhere else**
+- **An update of Claude or ChatGPT** that changes what TaskAlert relies on; colors can be wrong until TaskAlert is updated, so don't depend on them for anything where a mistake would do harm
+
+## How it's tested
+
+Every build checks that Windows' memory protections (DEP, and ASLR with high entropy) are turned on for the program. It then replays made-up logs, feeds the app damaged and hostile files, and looks for networking and spying code. Run `build.ps1` to do the same yourself.
+
+## Report a problem
+
+For a security problem, use [private reporting](https://github.com/RetchERez/TaskAlert/security/advisories/new). For anything else, please [open an issue](https://github.com/RetchERez/TaskAlert/issues).
