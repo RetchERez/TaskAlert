@@ -807,6 +807,9 @@ namespace TaskAlert
             {
                 if (!File.Exists(PetsFile)) return;
                 string saved = SafeFile.ReadSmall(PetsFile, 1 << 20) ?? "";
+                // Saved before you signed in, so before a restart or a power cut: start afresh, with only the pets you keep.
+                // What is still open or unread gets its pet from the apps themselves.
+                bool earlier = File.GetLastWriteTimeUtc(PetsFile) < SignIn.Utc;
                 foreach (string raw in Settings.Unseal(saved).Split('\n'))
                 {
                     if (pets.Count >= MaxPets) break;
@@ -831,14 +834,14 @@ namespace TaskAlert
                     }
                     bool dup = false;
                     foreach (SessionPet q in pets) if (q.Key == (id == null ? t : GptKey + id)) dup = true;
-                    if (dup) continue;
+                    if (dup || (earlier && !Settings.InList(settings.Kept, id == null ? t : GptKey + id))) continue;
                     SessionPet p = NewPet();
                     p.Active = true; p.Id = id; p.Title = t; p.Row = t; p.State = "";
                     SetPetState(p, "off", false);   // hidden until Claude is seen running
                     p.Icon.Visible = false;
                     p.Before = "idle"; p.BeforeSince = DateTime.UtcNow; p.NoTime = true;
                 }
-                if (!Settings.IsSealed(saved)) SavePets();   // typed in by hand: plain text
+                if (earlier || !Settings.IsSealed(saved)) SavePets();   // typed in by hand: plain text
             }
             catch { }
             UpdateMainVisible();

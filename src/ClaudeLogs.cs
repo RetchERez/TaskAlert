@@ -25,6 +25,8 @@ namespace TaskAlert
         class FileState
         {
             public long Len = -1; public DateTime WriteUtc; public string Title, State;
+            public DateTime SaidUtc;   // when the newest message was written. Claude touches old logs when it starts, so the file's time can be much newer
+            public bool Card;   // a question card is open
             public bool Asks;   // the turn ended with a question for you
             public bool Thinking;   // the newest entry is a message or a result Claude hasn't replied to yet
             public bool Open; public DateTime OpenAt;   // HasOpenStep's answer for the log as written at OpenAt
@@ -91,6 +93,11 @@ namespace TaskAlert
                     Info i = new Info(); i.State = fs.State; i.WriteUtc = fs.WriteUtc; i.Background = Pending(fs);
                     // Still going and asking you something: that needs you (red, pulsing while the work runs).
                     if (i.State == "ended" && fs.Asks && i.Background > 0) i.State = "needs";
+                    // From before Claude was started: that reply and its question card are gone, even if the log doesn't say so
+                    // (a crash, a power cut). A question from before you signed in is old news; Claude's own list still counts.
+                    DateTime said = fs.SaidUtc == DateTime.MinValue ? fs.WriteUtc : fs.SaidUtc;
+                    bool gone = said < RunningSince;
+                    if (gone && (i.State == "working" || (i.State == "needs" && (fs.Card || said < SignIn.Utc)))) { i.State = "ended"; }
                     double age = (DateTime.UtcNow - fs.WriteUtc).TotalSeconds;
                     // Quiet for a while: one long step (a build, a test run) writes nothing until it's finished.
                     // Not longer than 15 minutes, and not if Claude was started again since: that step is gone.
@@ -117,6 +124,9 @@ namespace TaskAlert
             Titles = names;
             return result;
         }
+
+        // Nothing that started before this can still be running: Claude's own start, or when you signed in.
+        static DateTime RunningSince { get { return Scanner.ClaudeStarted > SignIn.Utc ? Scanner.ClaudeStarted : SignIn.Utc; } }
 
         // The names of all sessions whose logs were read.
         public static volatile HashSet<string> Titles = new HashSet<string>();
@@ -169,6 +179,7 @@ namespace TaskAlert
         static void Parse(string path, FileState fs)
         {
             string state = null;
+            DateTime said = DateTime.MinValue;
             bool thinking = false;
             int ask = 0;
             foreach (int max in tails)
@@ -188,7 +199,7 @@ namespace TaskAlert
                     object side; if (d.TryGetValue("isSidechain", out side) && side is bool && (bool)side) continue;   // a helper agent's step
                     string type = Str(d, "type");
                     state = StateOf(type, d);
-                    if (state != null) { stateLine = i; thinking = type == "user" && state == "working"; }
+                    if (state != null) { stateLine = i; said = TimeOf(d); thinking = type == "user" && state == "working"; }
                 }
                 // A reply that ended with a question still needs you, even after Claude's sidebar stops saying "Awaiting
                 // input" because you looked at it. While it replies to its agents and jobs reporting back, a question it
@@ -198,9 +209,18 @@ namespace TaskAlert
                 if (max != tails[tails.Length - 1]) state = null;
             }
             if (state == null) return;
+            fs.SaidUtc = said;
+            fs.Card = state == "needs";
             fs.Asks = ask == 1;
             fs.Thinking = thinking && ask <= 0;
             fs.State = ask > 0 ? "needs" : state;   // a question waits for your answer: red until you reply
+        }
+
+        static DateTime TimeOf(Dictionary<string, object> d)
+        {
+            DateTime t;
+            return DateTime.TryParse(Str(d, "timestamp"), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out t) ? t : DateTime.MinValue;
         }
 
         static readonly System.Text.RegularExpressions.Regex rxStep = new System.Text.RegularExpressions.Regex("\"type\":\"tool_use\",\"id\":\"([^\"]+)\"");
@@ -583,8 +603,10 @@ namespace TaskAlert
         static int Pending(FileState fs)
         {
             int n = 0;
+            DateTime since = RunningSince;
             foreach (KeyValuePair<string, DateTime> kv in fs.Started)
             {
+                if (kv.Value < since) continue;   // ended with the Claude it ran in
                 DateTime until;
                 if (fs.Expires.TryGetValue(kv.Key, out until) && DateTime.UtcNow > until) continue;   // the watch ran out
                 DateTime done;

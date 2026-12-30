@@ -27,7 +27,7 @@ for k in KEYS:
     if k in pad:
         continue
     pad[k] = {"Action": MAIN + ".session", "ActionID": str(uuid.uuid4()), "ActionParam": {}, "LinkedTitle": True,
-              "Name": "Task", "Plugin": {"Name": "TaskAlert", "UUID": MAIN, "Version": "1.0.0"},
+              "Name": "Task", "Plugin": {"Name": "TaskAlert", "UUID": MAIN, "Version": "1.1.0"},
               "ViewParam": [{"Icon": ICON, "IconRel": "", "Text": ""}]}
     added += 1
 tmp = mf + ".new"

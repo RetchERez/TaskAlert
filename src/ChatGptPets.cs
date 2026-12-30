@@ -147,9 +147,11 @@ namespace TaskAlert
         // Only what is going on now gets a new pet, never an old chat: something working, a question from the last hour or
         // since, and a reply that ended while this app was running or in the 3 hours before. The latest task counts for a day,
         // so there's something to see when you start the app after ChatGPT has finished.
+        // Nothing from before you signed in to Windows.
         static bool IsCurrent(GptTask t, DateTime started, bool latest, Dictionary<string, DateTime> had)
         {
             if (t.State == "working") return true;
+            if ((t.State == "needs" ? t.LastUtc : t.EndedUtc) < SignIn.Utc) return false;
             if (t.State == "needs") return t.LastUtc > started.AddHours(-1);
             DateTime ended;
             return t.EndedUtc > started.AddHours(latest ? -24 : -3) && !(had.TryGetValue(t.Id, out ended) && t.EndedUtc <= ended);

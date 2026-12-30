@@ -130,7 +130,7 @@ TaskAlert reads what the two apps leave in view on your PC. Neither app has an o
 
 - Only Codex tasks in the ChatGPT desktop app get pets; ordinary ChatGPT chats can't be seen
 - Prompts asking you to approve a shell command don't show in Codex's logs, so a task waiting for one may stay yellow instead of turning red
-- A task that finished before TaskAlert started gets a pet if that was in the 3 hours before, or if it's your latest one from the last 24 hours; older ones don't
+- A task that finished before TaskAlert started gets a pet if that was in the 3 hours before, or if it's your latest one from the last 24 hours; older ones, and any from before you signed in to Windows, don't
 - Question cards turn the pet red, and so does a reply that ends with a question mark, for up to 24 hours or until you write back
 - A task that writes nothing to its log for 30 minutes is taken to be finished
 

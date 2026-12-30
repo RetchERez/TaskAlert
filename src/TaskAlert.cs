@@ -33,9 +33,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("TaskAlert")]
 [assembly: AssemblyDescription("Tray pets for Claude sessions and ChatGPT tasks. Unofficial; not made or endorsed by Anthropic or OpenAI.")]
 [assembly: AssemblyCopyright("MIT License. Claude is a trademark of Anthropic, PBC. ChatGPT is a trademark of OpenAI.")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 // The Windows functions this app calls only ever come from the Windows folder, not from the folder the exe is in. (Windows
 // and .NET load more by themselves, so unpack a download into a new folder.)
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -44,7 +44,7 @@ namespace TaskAlert
 {
     static class Program
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         public const string QuitEventName = "Local\\TaskAlertQuit";
         public const string HelloEventName = "Local\\TaskAlertHello";
         public const string MutexName = "Local\\TaskAlertDesktopTray";
@@ -452,6 +452,30 @@ namespace TaskAlert
 
     // Per-user install: no admin rights. The exe copies itself to %LOCALAPPDATA%\Programs\TaskAlert,
     // starts with Windows, gets a Start menu shortcut and an entry in Settings > Apps with Uninstall.
+    // When you signed in to Windows. Whatever was running before that is gone, also after a power cut, when nothing had
+    // the time to write that it ended. Taken from the oldest of the programs Windows starts for you when you sign in.
+    static class SignIn
+    {
+        public static DateTime Utc = Find();   // MinValue = not known
+        static DateTime Find()
+        {
+            DateTime first = DateTime.MaxValue;
+            try
+            {
+                int own;
+                using (Process me = Process.GetCurrentProcess()) own = me.SessionId;
+                foreach (string name in new string[] { "sihost", "explorer", "taskhostw" })
+                    foreach (Process p in Process.GetProcessesByName(name))
+                        using (p)
+                            try { if (p.SessionId == own) { DateTime at = p.StartTime.ToUniversalTime(); if (at < first) first = at; } }
+                            catch (InvalidOperationException) { }
+                            catch (System.ComponentModel.Win32Exception) { }
+            }
+            catch (InvalidOperationException) { }
+            return first == DateTime.MaxValue ? DateTime.MinValue : first;
+        }
+    }
+
     static class Native
     {
         [DllImport("user32.dll")]

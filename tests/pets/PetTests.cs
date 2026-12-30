@@ -76,6 +76,13 @@ namespace TaskAlert
         }
         static void Start()
         {
+            if (app != null)   // the one before it: its icons would add up to more than Windows allows
+            {
+                foreach (object p in (System.Collections.IEnumerable)Get(app, "pets")) ((NotifyIcon)Get(p, "Icon")).Dispose();
+                ((NotifyIcon)Get(app, "tray")).Dispose();
+                foreach (string art in new string[] { "claudeArt", "gptArt" })
+                    foreach (System.Drawing.Icon i in (System.Collections.IEnumerable)Call(Get(app, art), "All")) i.Dispose();
+            }
             app = new AlertContext("");
             ((System.Windows.Forms.Timer)Get(app, "timer")).Stop(); ((System.Windows.Forms.Timer)Get(app, "anim")).Stop();
         }
@@ -108,6 +115,7 @@ namespace TaskAlert
 
         static void Run()
         {
+            SignIn.Utc = DateTime.MinValue;
             Settings quiet = new Settings(); quiet.Popups = false; quiet.Sounds = false; quiet.GreenAfterSeconds = 0; quiet.Save();
             Start();
             Check(MainTip() == "TaskAlert", "a neutral text before the first scan");
@@ -199,6 +207,22 @@ namespace TaskAlert
             File.Delete(was); Start(); Gpt(false, null, Task(23, "done", 0, 1500), Task(24, "done", 0, 1700));
             Check(States() == "", "nothing from the day before: " + States());
             File.WriteAllBytes(was, kept); Start(); Set(app, "startedUtc", now.AddMinutes(1));
+            Gpt(false, null, Task(2, "done", 0, 30), Task(4, "working", 0, 0));
+
+            // A power cut: saved before you signed in again, so only the pets you keep come back
+            byte[] before = File.ReadAllBytes(was);
+            Start(); Claude("Robot", "working", "Mine", "done"); Gpt(false, null, Task(4, "working", 0, 0), Task(5, "done", 0, 30));
+            Options.Kept = new string[] { "Mine" }; Options.Save(); Call(app, "SavePets");
+            File.SetLastWriteTimeUtc(was, now.AddMinutes(-20)); SignIn.Utc = now.AddMinutes(-10); Start();
+            Check(States() == "Mine=off", "after a power cut only kept pets come back: " + States());
+            Claude("Robot", "", "Mine", "", "Unread", "done"); Gpt(false, null, Task(4, "done", 0, 20), Task(5, "done", 0, 30), Task(6, "needs", 0, 25));
+            Check(States() == "Mine=idle Unread=done*", "and what Claude itself still lists: " + States());
+            Gpt(false, null, Task(4, "done", 0, 5), Task(5, "done", 0, 30));
+            Check(States() == "Mine=idle Unread=done* Task 4=idle", "news since then shows: " + States());
+            Call(app, "SavePets"); Start();
+            Check(States() == "Mine=off Unread=off Task 4=off", "a restart of the app alone keeps them all: " + States());
+            SignIn.Utc = DateTime.MinValue; Options.Kept = new string[0]; Options.Save();
+            File.WriteAllBytes(was, before); Start(); Set(app, "startedUtc", now.AddMinutes(1));
             Gpt(false, null, Task(2, "done", 0, 30), Task(4, "working", 0, 0));
 
             // One app closed, the other not; and the switch per app

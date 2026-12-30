@@ -13,6 +13,7 @@ $fsT = $tt.GetNestedType('FileState', 'NonPublic')
 $parse = $tt.GetMethod('Parse', $bf); $scan = $tt.GetMethod('ScanBackground', $bf); $pending = $tt.GetMethod('Pending', $bf)
 $openStep = $tt.GetMethod('HasOpenStep', $bf)
 $fail = 0; $checks = 0
+$signIn = $asm.GetType('TaskAlert.SignIn').GetField('Utc', $bf); $signIn.SetValue($null, [DateTime]::MinValue)
 
 function Read-Log($tmp, $fs) { $parse.Invoke($null, @([string]$tmp, $fs)); $scan.Invoke($null, @([string]$tmp, $fs)) }
 
@@ -57,6 +58,42 @@ foreach ($file in Get-ChildItem (Join-Path $PSScriptRoot '..\tests\logs') -Filte
     Remove-Item $tmp -ErrorAction SilentlyContinue
     Remove-Item (Join-Path ([IO.Path]::GetTempPath()) $name) -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# Claude or the PC went down in the middle of something, and Claude touched the old logs when it started again (1.1.0)
+$claude = $asm.GetType('TaskAlert.Scanner').GetField('ClaudeStarted', $bf)
+$listed = $tt.GetField('recent', $bf); $next = $tt.GetField('nextListing', $bf); $filesF = $tt.GetField('files', $bf)
+function Say($type, $ago, $msg) { '{"type":"' + $type + '","timestamp":"' + [DateTime]::UtcNow.AddMinutes(-$ago).ToString('yyyy-MM-ddTHH:mm:ss.fffZ') + '","message":' + $msg + '}' }
+$step = '{"role":"assistant","stop_reason":"tool_use","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{}}]}'
+$card = '{"role":"assistant","stop_reason":"tool_use","content":[{"type":"tool_use","id":"t2","name":"AskUserQuestion","input":{}}]}'
+$wrap = '{"role":"assistant","stop_reason":"end_turn","content":[{"type":"tool_use","id":"t3","name":"mcp__ccd_turn__wrap_up","input":{"ask":"Go on?","recap":"x"}}]}'
+$job = '{"role":"user","content":[{"tool_use_id":"t1","type":"tool_result","content":"Command running in background with ID: job1. Output"}]}'
+$over = '{"role":"assistant","stop_reason":"end_turn","content":[{"type":"text","text":"Done"}]}'
+$min = [DateTime]::MinValue; $t20 = [DateTime]::UtcNow.AddMinutes(-20)
+$cases = @(
+    @('a step cut off by a power cut', @((Say 'assistant' 30 $step)), $t20, $t20, 'ended', 0),
+    @('a step since then', @((Say 'assistant' 10 $step)), $t20, $t20, 'working', 0),
+    @('your message, cut off', @((Say 'user' 30 '{"role":"user","content":"Hi"}')), $t20, $t20, 'ended', 0),
+    @('a step cut off when only Claude restarted', @((Say 'assistant' 30 $step)), $t20, $min, 'ended', 0),
+    @('a question card cut off', @((Say 'assistant' 30 $card)), $t20, $min, 'ended', 0),
+    @('a question card since then', @((Say 'assistant' 10 $card)), $t20, $t20, 'needs', 0),
+    @('a closing question from before you signed in', @((Say 'user' 31 '{"role":"user","content":"Hi"}'), (Say 'assistant' 30 $wrap), (Say 'assistant' 30 $over)), $t20, $t20, 'ended', 0),
+    @('a closing question when only Claude restarted', @((Say 'user' 31 '{"role":"user","content":"Hi"}'), (Say 'assistant' 30 $wrap), (Say 'assistant' 30 $over)), $t20, $min, 'needs', 0),
+    @('a closing question since then', @((Say 'user' 11 '{"role":"user","content":"Hi"}'), (Say 'assistant' 10 $wrap), (Say 'assistant' 10 $over)), $t20, $t20, 'needs', 0),
+    @('a background job that went down too', @((Say 'user' 30 $job), (Say 'assistant' 29 $over)), $t20, $min, 'ended', 0),
+    @('a background job since then', @((Say 'user' 10 $job), (Say 'assistant' 9 $over)), $t20, $t20, 'ended', 1),
+    @('nothing known about any start', @((Say 'assistant' 30 $step)), $min, $min, 'working', 0))
+foreach ($c in $cases) {
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString() + '.jsonl')
+    # Just written, whatever the messages in it say
+    [IO.File]::WriteAllText($tmp, "{`"type`":`"custom-title`",`"customTitle`":`"Case`"}`n" + ($c[1] -join "`n") + "`n")
+    $filesF.GetValue($null).Clear()
+    $listed.SetValue($null, [System.Collections.Generic.List[string]]@($tmp)); $next.SetValue($null, [DateTime]::UtcNow.AddSeconds(14))
+    $claude.SetValue($null, $c[2]); $signIn.SetValue($null, $c[3])
+    $got = $tt.GetMethod('Read', $bf).Invoke($null, @())['Case']
+    $checks++; if (-not $got -or $got.State -ne $c[4] -or $got.Background -ne $c[5]) { $fail++; "FAIL $($c[0]): expected $($c[4]) $($c[5]), got $($got.State) $($got.Background)" }
+    Remove-Item $tmp
+}
+$claude.SetValue($null, $min); $signIn.SetValue($null, $min)
 
 # Continued sessions: a log names the earlier logs it continues, and sometimes itself (2.2.0)
 $note = $tt.GetMethod('NoteContinued', $bf); $isCont = $tt.GetMethod('IsContinued', $bf)

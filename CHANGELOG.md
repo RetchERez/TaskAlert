@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 - December 30, 2026
+
+- After a restart or a power cut, only what's really open gets a pet; pets from before no longer come back, except the ones you keep
+- A question from before you signed in no longer keeps a pet red, unless Claude still lists that session as waiting
+- A step, question card or background job that ended with Claude or the PC no longer counts as running
+- Claude touching its old logs when it starts no longer makes old sessions look busy
+
 ## 1.0.0 - December 29, 2026
 
 First release.
