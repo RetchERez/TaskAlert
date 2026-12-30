@@ -14,7 +14,6 @@ namespace TaskAlert
         DateTime startedUtc = DateTime.UtcNow;   // or when ChatGPT's pets were last switched on
         bool gptWasShown = true, gptScanning = false;
         string gptError = "";
-        bool firstRun;
         string gptState = "off";     // off | ready | working | needs
         bool gptInFront = false;     // at the last scan
         // Tasks whose finished reply has had its pet, and when that reply ended. A pet you removed doesn't come back for it.
@@ -108,6 +107,8 @@ namespace TaskAlert
                 else { p.QuietSince = DateTime.MinValue; SetPetState(p, st, alertOk && !back); }
                 if (back && st == "idle") { p.Since = t.EndedUtc; p.NoTime = false; SetPetTip(p); }
             }
+            GptTask latest = null;
+            foreach (GptTask t in g.Tasks) if (latest == null || t.LastUtc > latest.LastUtc) latest = t;
             foreach (GptTask t in now.Values)
             {
                 string st = t.State == "done" ? "idle" : t.State, key = GptKey + t.Id, closedAt;
@@ -117,7 +118,7 @@ namespace TaskAlert
                     if (closedAt == st) continue;
                     closedPets.Remove(key); closedNames.Remove(key);
                 }
-                else if (!(again = gptAgain.Remove(t.Id)) && !IsCurrent(t, startedUtc, firstRun, gptDone)) continue;
+                else if (!(again = gptAgain.Remove(t.Id)) && !IsCurrent(t, startedUtc, t == latest, gptDone)) continue;
                 SessionPet p = FreePet(GptTitle(t), t.Id);
                 if (p == null) break;
                 p.Active = true; p.Misses = 0; p.Title = p.Row = GptTitle(t); p.State = ""; p.Background = t.Background;
@@ -144,13 +145,14 @@ namespace TaskAlert
         }
 
         // Only what is going on now gets a new pet, never an old chat: something working, a question from the last hour or
-        // since, and a reply that ended while this app was running (on the very first run, also in the hour before).
-        static bool IsCurrent(GptTask t, DateTime started, bool firstRun, Dictionary<string, DateTime> had)
+        // since, and a reply that ended while this app was running or in the 3 hours before. The latest task counts for a day,
+        // so there's something to see when you start the app after ChatGPT has finished.
+        static bool IsCurrent(GptTask t, DateTime started, bool latest, Dictionary<string, DateTime> had)
         {
             if (t.State == "working") return true;
             if (t.State == "needs") return t.LastUtc > started.AddHours(-1);
             DateTime ended;
-            return t.EndedUtc > (firstRun ? started.AddHours(-1) : started) && !(had.TryGetValue(t.Id, out ended) && t.EndedUtc <= ended);
+            return t.EndedUtc > started.AddHours(latest ? -24 : -3) && !(had.TryGetValue(t.Id, out ended) && t.EndedUtc <= ended);
         }
 
         static string GptTitle(GptTask t) { string s = Settings.CleanName(t.Title); return s.Length > 0 ? s : "New task"; }

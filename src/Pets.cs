@@ -46,7 +46,6 @@ namespace TaskAlert
             invoker = new Control();
             IntPtr force = invoker.Handle;   // create the handle so BeginInvoke works
 
-            this.firstRun = firstRun;
             if (firstRun && !WindowsAnimates()) { settings.WorkingMotion = settings.NeedsMotion = "still"; settings.Save(); settingsStamp = SettingsStamp(); }
             BuildIcons();
 
@@ -508,7 +507,7 @@ namespace TaskAlert
                 }
             }
             if (settings.ShowClaude && ++versionTick % 30 == 1) CheckClaudeVersion();   // about once a minute
-            if (settings.ShowChatGpt && !gptWasShown) startedUtc = DateTime.UtcNow;   // switched on: only what happens from now on
+            if (settings.ShowChatGpt && !gptWasShown) startedUtc = DateTime.UtcNow;   // switched on: as if the app had just started
             gptWasShown = settings.ShowChatGpt;
             Settings s = settings;
             TickGpt(s);
@@ -783,6 +782,7 @@ namespace TaskAlert
 
         const int MaxPets = 100;   // no broken file or log can fill the taskbar with thousands
 
+        const string GoneKey = "-" + GptKey;
         void SavePets()
         {
             UpdateMainVisible();
@@ -790,6 +790,11 @@ namespace TaskAlert
             {
                 Directory.CreateDirectory(Settings.Dir);
                 StringBuilder sb = new StringBuilder();
+                // ChatGPT's finished tasks whose pets you removed, so a restart doesn't bring them back.
+                HashSet<string> shown = new HashSet<string>();
+                foreach (SessionPet p in pets) if (p.Active && p.Gpt) shown.Add(p.Id);
+                foreach (KeyValuePair<string, DateTime> d in gptDone)
+                    if (!shown.Contains(d.Key) && d.Value > DateTime.UtcNow.AddDays(-2)) sb.AppendLine(GoneKey + d.Key + " " + d.Value.Ticks);
                 foreach (SessionPet p in pets) if (p.Active) sb.AppendLine(p.Gpt ? p.Key + " " + p.Title : p.Title);
                 SafeFile.Write(PetsFile, Settings.Seal(sb.ToString()));
             }
@@ -807,6 +812,14 @@ namespace TaskAlert
                     if (pets.Count >= MaxPets) break;
                     string t = Settings.CleanName(raw);
                     if (t.Length == 0) continue;
+                    if (t.StartsWith(GoneKey, StringComparison.Ordinal))
+                    {
+                        // "-ChatGPT:<task> <when its reply ended>"
+                        string[] gone = t.Substring(GoneKey.Length).Split(' ');
+                        long ticks;
+                        if (gone.Length == 2 && ChatGptApp.TaskLink(gone[0]) != null && long.TryParse(gone[1], out ticks) && ticks > 0 && ticks <= DateTime.UtcNow.Ticks)
+                        { gptDone[gone[0]] = new DateTime(ticks, DateTimeKind.Utc); continue; }
+                    }
                     string id = null;
                     if (t.StartsWith(GptKey, StringComparison.Ordinal))
                     {
@@ -1513,7 +1526,7 @@ namespace TaskAlert
         void ClearSavedData()
         {
             foreach (SessionPet p in pets) { p.Active = false; p.State = ""; p.Id = null; p.Title = ""; p.Row = ""; p.Unseen = false; p.Icon.Visible = false; }
-            closedPets.Clear(); closedNames.Clear(); renamedAway.Clear(); deckFrames.Clear();
+            closedPets.Clear(); closedNames.Clear(); renamedAway.Clear(); gptDone.Clear(); deckFrames.Clear();
             settings.Muted = new string[0]; settings.Kept = new string[0];
             SaveSettings();
             Log.Clear();

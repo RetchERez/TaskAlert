@@ -182,6 +182,25 @@ namespace TaskAlert
             Check(States() == "Task 4=working Robot=off Task 2=idle", "back after a restart: " + States());
             Check(Tip("Task 2").Contains("30 min ago") || Tip("Task 2").Contains("31 min ago"), "says when it finished: " + Tip("Task 2"));
 
+            // ChatGPT had already finished when this app started: the last 3 hours, or the latest task of the last day
+            string was = Path.Combine(dir, "pets.txt"); byte[] kept = File.ReadAllBytes(was);
+            File.Delete(was); Start(); Gpt(false, null, Task(21, "done", 0, 60), Task(22, "done", 0, 170), Task(23, "done", 0, 200), old, oldAsk);
+            Check(States() == "Task 21=idle Task 22=idle", "finished shortly before the start: " + States());
+            Check(Tip("Task 21").Contains("1 h"), "and says when: " + Tip("Task 21"));
+            Call(app, "ClearStandbyPets"); Gpt(false, null, Task(21, "done", 0, 60), Task(22, "done", 0, 170), Task(23, "done", 0, 200));
+            Check(States() == "", "removed, and no older one takes its place: " + States());
+            Check(!File.ReadAllText(was).Contains(Id(21)), "removed ones are saved encrypted");
+            Start(); Gpt(false, null, Task(21, "done", 0, 60), Task(22, "done", 0, 170), Task(23, "done", 0, 200));
+            Check(States() == "", "removed pets stay away after a restart: " + States());
+            Gpt(false, null, Task(21, "done", 0, 1), Task(22, "done", 0, 170));
+            Check(States() == "Task 21=idle", "but a newer reply shows: " + States());
+            File.Delete(was); Start(); Gpt(false, null, Task(23, "done", 0, 600), Task(24, "done", 0, 700));
+            Check(States() == "Task 23=idle", "only the latest one from earlier today: " + States());
+            File.Delete(was); Start(); Gpt(false, null, Task(23, "done", 0, 1500), Task(24, "done", 0, 1700));
+            Check(States() == "", "nothing from the day before: " + States());
+            File.WriteAllBytes(was, kept); Start(); Set(app, "startedUtc", now.AddMinutes(1));
+            Gpt(false, null, Task(2, "done", 0, 30), Task(4, "working", 0, 0));
+
             // One app closed, the other not; and the switch per app
             Claude("Robot", "working"); Feed(false, false, null, new GptTask[0]);
             Check(Shown("Robot") && !Shown("Task 4") && MainTip() == "TaskAlert: 1 working, 0 waiting for you, 0 done", "ChatGPT closed: " + MainTip());
@@ -331,7 +350,7 @@ namespace TaskAlert
             Set(app, "scanning", true); Set(app, "gptScanning", true); Set(app, "startedUtc", now.AddDays(-3));
             Options.ShowClaude = Options.ShowChatGpt = true; Call(app, "Tick");
             Gpt(false, null, Task(1, "working", 0, 0), Task(2, "done", 0, 60), Task(3, "done", 0, 2000)); Claude("A", "working");
-            Check(States() == "A=working Task 1=working" && Shown("A") && Shown("Task 1"), "switched on: nothing from while it was off: " + States());
+            Check(States() == "A=working Task 1=working Task 2=idle" && Shown("A") && Shown("Task 1"), "switched on: what just finished, nothing old: " + States());
 
             // Restored without news
             Fresh(); Claude("A", "working"); Call(app, "SavePets"); Start(); LogsOnly(); Call(app, "SetPetTip", Pet("A"));
