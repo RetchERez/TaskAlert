@@ -246,7 +246,7 @@ namespace TaskAlert
             }
             Options.ClaudePet = "cat"; Options.ChatGptPet = "duck"; Options.Colors = "custom"; Options.OwnColors = Palette.With(Palette.With(Palette.Standard, 0, System.Drawing.Color.Black), 2, System.Drawing.Color.Cyan);
             Settings copy = Settings.Load(); Call(app, "SaveSettings"); copy = Settings.Load();
-            Check(copy.ClaudePet == "cat" && copy.ChatGptPet == "duck" && copy.Colors == "custom" && copy.OwnColors == "606060 E83434 00FFFF", "saved and read back: " + copy.OwnColors);
+            Check(copy.ClaudePet == "cat" && copy.ChatGptPet == "duck" && copy.Colors == "custom" && copy.OwnColors == "606060 E54B4B 00FFFF", "saved and read back: " + copy.OwnColors);
             foreach (string bad in new string[] { "", "x", "FFFFFF", "GGGGGG 000000 000000", "-1 -2 -3", "FFFFFF FFFFFF FFFFFF FFFFFF", "#FFFFF 111111 222222" }) Check(Palette.Clean(bad) == Palette.Standard, "own colors of '" + bad + "': " + Palette.Clean(bad));
             foreach (string n in Palette.Names) { Palette q = Palette.Of(n, Palette.Standard); Check(new int[] { q.Working.ToArgb(), q.Needs.ToArgb(), q.Done.ToArgb() }.Distinct().Count() == 3 && q.Blink != q.Needs, n + " has three colors"); }
             Options.ClaudePet = "tv"; Options.ChatGptPet = "blob"; Options.Colors = "standard"; Options.OwnColors = Palette.Standard; Call(app, "SaveSettings");
@@ -270,6 +270,22 @@ namespace TaskAlert
         {
             foreach (string f in new string[] { "pets.txt" }) File.Delete(Path.Combine(dir, f));
             Start(); Options.GreenAfterSeconds = 0;
+        }
+
+        // The colors in the order the icons stand, the menu lists them and the deck gets them
+        static void Sorted(string what, string want)
+        {
+            Call(app, "SortPetsByColor");
+            Func<object, string> color = p => (string)Get(p, "State") == "needs" ? "needs" : (string)Get(p, "State") == "working" || (int)Get(p, "Background") > 0 ? "working" : "done";
+            List<object> pets = Pets();
+            string[] bar = pets.OrderBy(p => Convert.ToInt32(typeof(NotifyIcon).GetField("id", Any).GetValue(Get(p, "Icon")))).Select(color).ToArray();
+            string[] deck = ((object[])Deck()["pets"]).Select(p => (string)((IDictionary<string, object>)p)["color"]).ToArray();
+            string[] names = Menu(), menu = pets.OrderBy(p => Array.IndexOf(names, (string)Get(p, "Title"))).Select(color).ToArray();
+            string right = want ?? string.Join(" ", bar.OrderBy(c => c == "needs" ? 0 : c == "working" ? 1 : 2).ToArray());
+            Check(string.Join(" ", bar) == right, "sorted on the taskbar, " + what + ": " + string.Join(" ", bar));
+            Check(string.Join(" ", deck) == right, "sorted on deck keys, " + what + ": " + string.Join(" ", deck));
+            Check(string.Join(" ", menu) == right, "sorted in the menu, " + what + ": " + string.Join(" ", menu));
+            Check(pets.All(p => ((NotifyIcon)Get(p, "Icon")).Text.StartsWith(Get(p, "Title") + ":")), "each icon has its own pet's hover text, " + what);
         }
 
         static void Upsets()
@@ -320,6 +336,21 @@ namespace TaskAlert
             // Restored without news
             Fresh(); Claude("A", "working"); Call(app, "SavePets"); Start(); LogsOnly(); Call(app, "SetPetTip", Pet("A"));
             Check(States() == "A=idle" && Tip("A") == "A: Claude done", "restored with nothing in the logs: " + States() + " / " + Tip("A"));
+
+            // Sorted by color: red, yellow, green on the taskbar, in the menu and on deck keys, whatever changes; the summary pet stays out of it
+            Fresh(); Options.SortPets = true;
+            Claude("A", "working", "B", "working"); Gpt(false, null, Task(1, "working", 0, 0), Task(2, "needs", 0, 0));
+            Claude("A", "done", "B", "working"); Sorted("a red ChatGPT task comes before green and yellow Claude sessions", "needs working working done");
+            Gpt(false, null, Task(1, "done", 2, 0), Task(2, "done", 0, 0)); Sorted("a finished one whose jobs still run is yellow", "working working done done");
+            Random dice = new Random(7); string[] says = { "working", "needs", "done" };
+            for (int i = 0; i < 60; i++)
+            {
+                Claude("A", says[dice.Next(3)], "B", says[dice.Next(3)], "C", says[dice.Next(3)]);
+                Gpt(false, null, Task(1, says[dice.Next(3)], dice.Next(2), 0), Task(2, says[dice.Next(3)], 0, 0)); Sorted("round " + i, null);
+            }
+            Options.SortPets = false;
+            Fresh(); Claude("A", "working"); Claude("A", "done"); Gpt(false, null, Task(2, "needs", 0, 0));
+            Check(string.Join(" ", ((object[])Deck()["pets"]).Select(p => (string)((IDictionary<string, object>)p)["color"]).ToArray()) == "done needs", "not sorted: Claude first on deck keys");
 
             // Renamed: the closed one, and one whose list couldn't be read at that moment
             Fresh(); Claude("A", "working", "B", "working"); Close("A");

@@ -14,7 +14,7 @@ $draw = $type.GetMethod('Draw')
 $robot = $type.GetField('Robot').GetValue($null)
 $blob = $type.GetField('Blob').GetValue($null)
 $yellow = [Drawing.Color]::FromArgb(255, 210, 0)
-$red    = [Drawing.Color]::FromArgb(232, 52, 52)
+$red    = [Drawing.Color]::FromArgb(229, 75, 75)
 $green  = [Drawing.Color]::FromArgb(70, 196, 96)
 
 function Get-Pet($frame, $color, [int]$size) { return $draw.Invoke($null, [object[]]@($frame, $color, $size)) }

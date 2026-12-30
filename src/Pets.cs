@@ -372,7 +372,7 @@ namespace TaskAlert
             StringBuilder sb = new StringBuilder("{\"running\":" + (closing ? "false" : "true"));
             sb.Append(",\"pid\":" + ownPid);
             sb.Append(",\"state\":\"" + Overall + "\",\"pets\":[");
-            // Claude's first, each app's in the order they stand on the taskbar, as far as Windows will say.
+            // Claude's first, each app's in the order they stand on the taskbar, as far as Windows will say. Sorted by color: red, yellow, green.
             List<SessionPet> shown = new List<SessionPet>();
             Dictionary<SessionPet, int> left = new Dictionary<SessionPet, int>();
             bool placed = true;
@@ -382,7 +382,7 @@ namespace TaskAlert
                     shown.Add(p); left[p] = IconLeft(p.Icon);
                     if (left[p] == int.MinValue) placed = false;
                 }
-            shown = shown.OrderBy(p => p.Gpt).ThenBy(p => placed ? left[p] : 0).ToList();   // Claude first
+            shown = shown.OrderBy(p => settings.SortPets ? ColorRank(p) : 0).ThenBy(p => p.Gpt).ThenBy(p => placed ? left[p] : 0).ToList();   // Claude first
             for (int i = 0; i < shown.Count; i++)
             {
                 SessionPet p = shown[i];
@@ -916,10 +916,13 @@ namespace TaskAlert
 
         static bool Green(string st) { return st == "done" || st == "idle"; }
         static int ColorRank(string st) { return st == "needs" ? 0 : st == "working" ? 1 : 2; }
+        // By the color it shows: a finished one whose jobs are still running is yellow.
+        static int ColorRank(SessionPet p) { return p.State != "needs" && p.Background > 0 ? 1 : ColorRank(p.State); }
 
         // Where Windows shows this icon on screen (left edge), or int.MinValue if it can't say.
         static readonly FieldInfo niWindow = typeof(NotifyIcon).GetField("window", BindingFlags.NonPublic | BindingFlags.Instance);
         static readonly FieldInfo niId = typeof(NotifyIcon).GetField("id", BindingFlags.NonPublic | BindingFlags.Instance);
+        static int IconId(NotifyIcon ni) { return Convert.ToInt32(niId.GetValue(ni)); }   // higher for newer ones
         static int IconLeft(NotifyIcon ni)
         {
             try
@@ -948,18 +951,18 @@ namespace TaskAlert
             foreach (SessionPet p in shown)
             {
                 int x = IconLeft(p.Icon);
-                if (x == int.MinValue) return;   // can't see where an icon is (e.g. behind the ^ arrow): leave them
-                left[p.Icon] = x;
+                left[p.Icon] = x == int.MinValue ? int.MaxValue : x;   // Windows can't say where it is (behind the ^ arrow, say): last
             }
             List<NotifyIcon> slots = new List<NotifyIcon>();
             foreach (SessionPet p in shown) slots.Add(p.Icon);
-            slots.Sort(delegate (NotifyIcon a, NotifyIcon b) { return left[a].CompareTo(left[b]); });
+            Comparison<NotifyIcon> place = delegate (NotifyIcon a, NotifyIcon b) { int c = left[a].CompareTo(left[b]); return c != 0 ? c : IconId(a).CompareTo(IconId(b)); };
+            slots.Sort(place);
             List<SessionPet> want = new List<SessionPet>(shown);
             want.Sort(delegate (SessionPet a, SessionPet b)
             {
-                int c = ColorRank(a.State).CompareTo(ColorRank(b.State));
+                int c = ColorRank(a).CompareTo(ColorRank(b));
                 if (c == 0) c = a.Gpt.CompareTo(b.Gpt);   // Claude first
-                return c != 0 ? c : left[a.Icon].CompareTo(left[b.Icon]);
+                return c != 0 ? c : place(a.Icon, b.Icon);
             });
             bool same = true;
             for (int i = 0; i < want.Count; i++) if (!ReferenceEquals(want[i].Icon, slots[i])) same = false;
@@ -1277,7 +1280,7 @@ namespace TaskAlert
             foreach (SessionPet p in list) left[p] = IconLeft(p.Icon);
             list.Sort(delegate (SessionPet a, SessionPet b)
             {
-                int c = settings.SortPets ? ColorRank(a.State).CompareTo(ColorRank(b.State)) : 0;
+                int c = settings.SortPets ? ColorRank(a).CompareTo(ColorRank(b)) : 0;
                 if (c == 0) c = a.Gpt.CompareTo(b.Gpt);
                 return c != 0 ? c : left[a].CompareTo(left[b]);
             });

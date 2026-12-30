@@ -14,7 +14,7 @@ namespace TaskAlert
             "Blue-Yellow Color Blind: Cream, Red, Teal", "No Color Vision: Gray, White, Dark Gray", "Your Own Colors" };
         static readonly string[] Words = { "Yellow Red Green", "Yellow Magenta Blue", "Yellow Orange Blue", "Cream Red Teal", "Gray White Dark_gray", "" };
         static readonly string[] Sets = { Standard, "FFD200 D640CC 3478F6", "FFE146 DE5400 4696F0", "FFD6BE E8283C 009696", "A5A5A5 FFFFFF 5F5F5F" };
-        public const string Standard = "FFD200 E83434 46C460";
+        public const string Standard = "FFD200 E54B4B 46C460";
 
         readonly Color[] colors = new Color[3];
         Palette(string three)
