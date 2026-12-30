@@ -2,7 +2,7 @@
 name: Build and test
 on:
   push:
-    branches: ['**']   # main only accepts commits that already passed here
+    branches: ['**']
   pull_request:
 permissions:
   contents: read

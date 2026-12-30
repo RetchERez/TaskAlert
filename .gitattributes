@@ -5,3 +5,5 @@
 *.png binary
 *.ico binary
 *.exe binary
+*.db binary
+*.gif binary

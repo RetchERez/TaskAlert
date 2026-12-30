@@ -46,6 +46,7 @@ Settings > Apps > **TaskAlert** > Uninstall, or right-click a pet > **Settings..
 
 ## What It Looks Like
 
+<p><img src="docs/media/taskbar.png" alt="Four pets on a real taskbar, enlarged: two need you and two are working"></p>
 <p><img src="docs/media/menu.png" alt="The right-click menu: the list of sessions and tasks, each with its pet, what it's doing and for how long"></p>
 <p><img src="docs/media/settings-pets.png" alt="The Pets page of the settings, with a live preview at the top"> <img src="docs/media/settings-privacy.png" alt="The Privacy page of the settings"></p>
 
