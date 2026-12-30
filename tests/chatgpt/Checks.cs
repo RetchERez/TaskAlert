@@ -383,6 +383,7 @@ public static class Checks
         Same(r.State("day-35", r.Logs), "working 0", "an old task goes on, its file's time still old");
         Append(grown, Done(t, "Ok")); Age(grown, 35 * 9); Same(r.State("day-35", r.Logs), "done 0", "and finishes");
         string unpacked = r.File("d", 39 * 9); File.Delete(unpacked); Append(unpacked, Meta(t, "day-39") + Start(t)); File.SetLastWriteTimeUtc(unpacked, r.Now.AddDays(-300));
+        File.SetCreationTimeUtc(unpacked, DateTime.UtcNow);   // Windows may give it the date of the one just deleted
         r.Expect("day-39", "working 0", "an old task unpacked again"); r.Expect("day-38", "none 0", "the others stay out");
         // Many old ones cost little
         Rig o = new Rig(); for (int i = 0; i < 31; i++) Append(o.File("n", i), Meta(t, "n-" + i));
