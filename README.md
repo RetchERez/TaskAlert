@@ -105,6 +105,7 @@ Everything is in `%LOCALAPPDATA%\TaskAlert`, and uninstalling deletes that folde
 | `log.txt`, `log.old.txt` | Events such as color changes, clicks and errors. **Off by default.** When on, it leaves names out unless you want them, writes a repeated error at most once an hour, and stays under about 400 KB | When you turn it off, and by itself 7 days after you turned it on (you can change that) |
 | `scan.txt` | The troubleshooting report, only if you run the scan; it holds no session names or chat text | The next time TaskAlert starts |
 | `deck.json` | **Only with a deck plugin.** The pictures for the keys. They are not encrypted, and they show shortened session and task names unless Private Mode is on | Emptied when you exit TaskAlert; deleted by **Clear Saved Data...**, and within seconds of TaskAlert running without a deck plugin |
+| `deck.lock` | Only with a deck plugin: an empty file that shows the deck TaskAlert is running | When you exit TaskAlert |
 | `deck-open.txt` | Only with a deck plugin: which key you pressed, without a name | Right after the key press |
 
 The encryption is Windows' own (DPAPI), so only your Windows account can read the names. **Settings... > Privacy** has **See What's Saved**, which opens the folder, and **Clear Saved Data...**.

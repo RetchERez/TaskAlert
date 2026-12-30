@@ -245,9 +245,13 @@ namespace TaskAlert
             Check(!((string)Call(app, "DeckJson", false)).Contains(Id(4)), "the deck's file never holds a task's number");
 
             // Without a deck plugin, pictures with names from an earlier one don't stay behind
+            string held = Path.Combine(dir, "deck.lock"); File.WriteAllText(held, "");   // left by a power cut
+            Set(app, "deckOn", true); Set(app, "clockTick", 105); Call(app, "DeckTick");
+            bool shut = false; try { File.Open(held, FileMode.Open, FileAccess.Write, FileShare.ReadWrite).Dispose(); } catch (IOException) { shut = true; }
+            Check(shut && File.Exists(Path.Combine(dir, "deck.json")), "with a deck, a file is held open while the app runs");
             string deckFile = Path.Combine(dir, "deck.json"); File.WriteAllText(deckFile, "{}");
             typeof(AlertContext).GetField("DeckPlugins", Any).SetValue(null, new string[0]);
-            Set(app, "clockTick", 101); Call(app, "DeckTick"); Check(!File.Exists(deckFile), "the deck's file goes with its plugin");
+            Set(app, "clockTick", 101); Call(app, "DeckTick"); Check(!File.Exists(deckFile) && !File.Exists(held), "the deck's files go with its plugin");
 
             // Movement
             object art = Get(app, "gptArt");

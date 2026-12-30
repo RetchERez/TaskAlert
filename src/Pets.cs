@@ -312,6 +312,22 @@ namespace TaskAlert
         bool deckOn = false;
         string deckLast = "";
         static string DeckFile { get { return Path.Combine(Settings.Dir, "deck.json"); } }
+        // Held open while this runs. After a crash or a power cut nobody holds it, so the deck knows that deck.json is old.
+        static string DeckLockFile { get { return Path.Combine(Settings.Dir, "deck.lock"); } }
+        FileStream deckLock;
+        void HoldDeck(bool on)
+        {
+            if (on == (deckLock != null)) return;
+            if (!on) { deckLock.Dispose(); deckLock = null; return; }
+            try
+            {
+                if (File.Exists(DeckLockFile) && (File.GetAttributes(DeckLockFile) & FileAttributes.ReparsePoint) != 0) return;
+                Directory.CreateDirectory(Settings.Dir);
+                deckLock = new FileStream(DeckLockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            }
+            catch (IOException) { }                   // the plugin is just looking: next tick
+            catch (UnauthorizedAccessException) { }
+        }
         static string DeckOpenFile { get { return Path.Combine(Settings.Dir, "deck-open.txt"); } }
         static readonly string[] DeckPlugins = {
             @"Ulanzi\UlanziDeck\Plugins\com.ulanzi.taskalert.ulanziPlugin",
@@ -330,10 +346,11 @@ namespace TaskAlert
             if (!deckOn)
             {
                 // No deck plugin, or not any more: no pictures with names stay behind.
+                HoldDeck(false);
                 if (clockTick % 100 == 1) { try { File.Delete(DeckFile); File.Delete(DeckOpenFile); } catch { } deckLast = ""; }
                 return;
             }
-            if (clockTick % 5 == 0) WriteDeck(false);
+            if (clockTick % 5 == 0) { HoldDeck(true); WriteDeck(false); }
             try
             {
                 if (!File.Exists(DeckOpenFile)) return;
@@ -1471,6 +1488,7 @@ namespace TaskAlert
             SystemEvents.SessionEnding -= OnSessionEnding;
             if (anim != null) anim.Stop();
             if (deckOn) WriteDeck(true);
+            HoldDeck(false);
             foreach (SessionPet p in pets) { p.Icon.Visible = false; p.Icon.Dispose(); }
             tray.Visible = false; tray.Dispose(); ExitThread();
         }

@@ -1,7 +1,8 @@
 // TaskAlert for decks: shows TaskAlert's pets on the keys. The same file runs in Ulanzi Studio, Elgato's
 // Stream Deck and Stream Dock (Mirabox, Ajazz, Fifine); the app that starts it says which by how it starts it.
-// Talks only to that app on this computer (127.0.0.1) and to two files in TaskAlert's own folder:
+// Talks only to that app on this computer (127.0.0.1) and to three files in TaskAlert's own folder:
 //   deck.json       written by TaskAlert: the pets and their pictures
+//   deck.lock       held open by TaskAlert while it runs; only checked, never read or changed
 //   deck-open.txt   written here when a key is pressed: the pet whose window to open
 'use strict';
 const net = require('net'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -149,7 +150,7 @@ function layout() {
   return map;
 }
 function fill(spots, map) {
-  if (!data || !data.running) return void map.set(spots[0], { still: OFF, start: true });
+  if (!data || !data.running || gone) return void map.set(spots[0], { still: OFF, start: true });
   let pets = data.pets;
   if (!pets.length && data.state === 'off') return void map.set(spots[0], { still: CLOSED });
   // More pets than keys: red first, then yellow, then the finished ones (sort keeps the order within a color).
@@ -201,21 +202,28 @@ function checked(d) {
   return { running: d.running === true && Number.isInteger(d.pid) && d.pid > 0, pid: d.pid, state: d.state,
     pets: (Array.isArray(d.pets) ? d.pets : []).slice(0, 100).filter(isPet) };
 }
+// TaskAlert keeps deck.lock open while it runs. If anyone can open it, TaskAlert crashed or the power went, and its
+// number may belong to another program by now. (Version 1.0 has no such file: then its number has to do.)
+const LOCK = path.join(DIR, 'deck.lock');
+function there(pid) {
+  try { fs.closeSync(fs.openSync(LOCK, 'r+')); return false; } catch (e) { return e.code !== 'ENOENT' || alive(pid); }
+}
+let gone = false;
 let data = null, stamp = '', failed = '', tries = 0;
 function load() {
-  let s = '';
+  let s = '', fresh = false;
   try {
     const st = fs.statSync(FILE, { throwIfNoEntry: false });
     if (!st) { data = null; stamp = ''; return; }
     s = st.mtimeMs + ':' + st.size;
     if (st.size > MAX_FILE) { data = null; stamp = s; return; }
-    if (s !== stamp) { data = checked(JSON.parse(fs.readFileSync(FILE, 'utf8').replace(/^\uFEFF/, ''))); stamp = s; }
+    if (s !== stamp) { data = checked(JSON.parse(fs.readFileSync(FILE, 'utf8').replace(/^\uFEFF/, ''))); stamp = s; fresh = true; }
   } catch (e) {
     // Caught mid-write: keep what there was and try again next time. A file that stays broken isn't read over and over.
     if (e.code === 'ENOENT') { data = null; stamp = ''; }
     else { tries = s === failed ? tries + 1 : 1; failed = s; if (tries >= TRIES) { stamp = s; tries = 0; } }
   }
-  if (data && data.running && step % 20 === 0 && !alive(data.pid)) data.running = false;
+  if (data && data.running && (fresh || step % 20 === 0)) gone = !there(data.pid);
 }
 load();
 setInterval(() => { step++; load(); draw(); }, STEP_MS);

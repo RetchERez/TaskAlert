@@ -5,6 +5,8 @@
 - After a restart or a power cut, only what's really open gets a pet; pets from before no longer come back, except the ones you keep
 - A question from before you signed in no longer keeps a pet red, unless Claude still lists that session as waiting
 - A step, question card or background job that ended with Claude or the PC no longer counts as running
+- A ChatGPT question that a reply was waiting on no longer keeps its pet red after ChatGPT closes or crashes
+- After a power cut, deck keys no longer show the pets from before
 - Claude touching its old logs when it starts no longer makes old sessions look busy
 
 ## 1.0.0 - December 29, 2026

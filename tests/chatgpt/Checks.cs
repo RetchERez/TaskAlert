@@ -37,6 +37,7 @@ public static class Checks
         Step("fixtures", delegate { List<string[]> all = new List<string[]>(); foreach (string f in Directory.GetFiles(Path.Combine(tests, "logs"), "*.jsonl")) foreach (string mode in new[] { "plain", "halves", "crlf" }) all.Add(new[] { f, mode });
             Parallel.ForEach(all, new ParallelOptions { MaxDegreeOfParallelism = 4 }, delegate (string[] x) { Fixture(x[0], x[1]); }); });
         Step("pieces", Pieces);
+        Step("cut off", CutOff);
         Step("long logs", LongLogs);
         Step("files and folders", Files);
         Step("locked", Locked);
@@ -153,6 +154,21 @@ public static class Checks
             }
             Append(file, b, cut, b.Length - cut);
         }
+    }
+
+    // ChatGPT closed or crashed with a question card open, and was started again 10 minutes ago.
+    static void CutOff()
+    {
+        DateTime t = DateTime.UtcNow.AddMinutes(-30), later = DateTime.UtcNow.AddMinutes(-5);
+        Rig r = new Rig(); string f = r.File("a"), g = r.File("b");
+        string waits = Card(t, "call_1").Replace("request_user_input_async", "request_user_input");
+        Append(f, Meta(t, "cut") + Start(t) + waits); Append(g, Meta(t, "own") + Start(t) + Card(t, "call_1"));
+        r.Expect("cut", "needs 0", "a card its reply waits for, while ChatGPT runs");
+        r.App = DateTime.UtcNow.AddMinutes(-10);
+        r.Expect("cut", "done 0", "a card cut off with its reply");
+        r.Expect("own", "needs 0", "a card that stands on its own");
+        Append(f, Start(later)); r.Now = DateTime.UtcNow; r.Expect("cut", "working 0", "picked up again");
+        Append(f, waits.Replace("call_1", "call_2").Replace(At(t), At(later))); r.Expect("cut", "needs 0", "a new card");
     }
 
     // One log in pieces of every kind of size: always the same outcome as in one go.

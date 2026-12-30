@@ -142,6 +142,16 @@ server.listen(0, '127.0.0.1', async () => {
   check(last('0_0') === 'c1', 'and back again');
   deck({ ...running, pid: 999999 }); await sleep(5500); await until(() => four() === [pic('off'), ...blanks(3)].join());
   check(four() === [pic('off'), ...blanks(3)].join(), 'TaskAlert gone without saying so: OFF');
+  // A power cut: nobody holds deck.lock, though the number in the file belongs to a program that runs.
+  const lock = path.join(dir, 'deck.lock');
+  fs.writeFileSync(lock, ''); deck({ ...running, pets: [some('c2')] }); await sleep(600); await until(() => four() === [pic('off'), ...blanks(3)].join());
+  check(four() === [pic('off'), ...blanks(3)].join(), 'pets from before a power cut: OFF');
+  const holder = spawn('powershell', ['-NoProfile', '-Command', `$f = [IO.File]::Open('${lock.replace(/'/g, "''")}', 'Open', 'Write', 'None'); 'held'; Start-Sleep 60`], { stdio: ['ignore', 'pipe', 'ignore'] });
+  await new Promise(r => holder.stdout.once('data', r)); await sleep(5500); await until(() => last('0_0') === 'c2');
+  check(last('0_0') === 'c2', 'TaskAlert is back and holds its file: the pets show');
+  holder.kill(); await sleep(5500); await until(() => last('0_0') === pic('off'));
+  check(last('0_0') === pic('off'), 'and it crashed again: OFF');
+  fs.rmSync(lock);
   deck(running); await sleep(600);
   const wasThere = last('0_0') === 'c1'; fs.rmSync(path.join(dir, 'deck.json')); await sleep(600); await until(() => wasThere && four() === [pic('off'), ...blanks(3)].join());
   check(wasThere && four() === [pic('off'), ...blanks(3)].join(), 'no file at all: OFF');

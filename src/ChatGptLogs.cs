@@ -55,9 +55,11 @@ namespace TaskAlert
         }
 
         // Is a question card open?
-        public bool HasCard(DateTime now)
+        // One that its reply waits for goes when ChatGPT closes or crashes; the others stand on their own.
+        public bool HasCard(DateTime now, DateTime appStarted)
         {
-            foreach (Card c in cards.Values) if (now - c.AskedUtc < OldQuestion) return true;
+            foreach (KeyValuePair<string, Card> c in cards)
+                if (now - c.Value.AskedUtc < OldQuestion && !(cardCalls.Contains(c.Key) && c.Value.AskedUtc <= appStarted)) return true;
             return false;
         }
         // Did the last reply end with a question that's still waiting?
@@ -405,7 +407,7 @@ namespace TaskAlert
                 int n; helpers.TryGetValue(g.Id, out n);
                 bool replying = g.Replying && Fresh(g.LastUtc, now, appStarted, QuietReply);
                 t.Background = n + (g.Replying ? 0 : Commands(g, now, appStarted));
-                if (g.HasCard(now)) t.State = "needs";
+                if (g.HasCard(now, appStarted)) t.State = "needs";
                 else if (replying) t.State = "working";
                 else if (g.AskedAtEnd(now)) t.State = "needs";
                 else if (t.Background > 0) t.State = "working";
