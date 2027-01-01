@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 - not released yet
+## 1.4.0 - December 31, 2026
 
 - New keyboard shortcut for Open the Next One That Needs You, off until you pick one in Settings... > General
 
