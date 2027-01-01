@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0 - not released yet
+## 1.5.0 - December 31, 2026
 
 - Press your own keyboard shortcut in Settings... > General. It's blank until you do, and a shortcut picked in 1.4 is kept
 - It says so if another program already has the keys you press
