@@ -290,11 +290,12 @@ If you have a deck with picture keys, your pets can live there too, with the sam
    - **Stream Deck:** double-click the file and confirm
    - **Stream Dock:** unzip it into `%APPDATA%\HotSpot\StreamDock\plugins`, then close the Stream Dock app completely (also from the tray) and open it again
    - **Ulanzi:** unzip it into `%APPDATA%\Ulanzi\UlanziDeck\Plugins`, then close Ulanzi Studio completely (also from the tray) and open it again
-3. Drag **Task** onto as many keys as you like
+3. Drag **Task** onto as many keys as you want, on any page
 
 How it works on the deck:
 
 - Keys fill up from the top left, and spare keys stay dark
+- Use more than one page if you like. Each page shows all your pets
 - Press a key to open that session or task
 - With more pets than keys, the red and yellow ones go first
 

@@ -111,6 +111,15 @@ server.listen(0, '127.0.0.1', async () => {
   hit('1_0'); check(await opened() === 'Ünï "B"', 'pressing a key asks for that session');
   deck({ pets: ['g1', 'g2', 'g3', 'g4'].map(x => ({ title: x, color: 'done', frames: [P(x)] })).concat([{ title: 'r', color: 'needs', frames: [P('red')] }]) }); await sleep(600); await until(() => last('0_0') === 'red' && last('1_0') === 'g1' && last('0_1') === 'g3');
   check(last('0_0') === 'red' && last('1_0') === 'g1' && last('0_1') === 'g3', 'with too many sessions, red goes first');
+  // Two pages with different keys: the page that shows has all the pets, not what the other page left over.
+  deck({ pets: [some('p1'), some('p2')] }); await sleep(600); await until(() => last('0_0') === 'p1' && last('1_0') === 'p2');
+  const first = last('0_0') === 'p1' && last('1_0') === 'p2', page1 = ['0_0', '1_0', '2_0', '0_1'], page2 = ['3_2', '4_2'];
+  page1.forEach(hide); page2.forEach(add); page2.forEach(show); await sleep(600); await until(() => last('3_2') === 'p1' && last('4_2') === 'p2');
+  check(first && last('3_2') === 'p1' && last('4_2') === 'p2', 'a second page with other keys shows all the pets too');
+  hit('4_2'); check(await opened() === 'T p2', 'and its keys open the pets they show');
+  got = []; page2.forEach(hide); page1.forEach(show); await sleep(600); await until(() => last('0_0') === 'p1' && last('1_0') === 'p2');
+  check(last('0_0') === 'p1' && last('1_0') === 'p2' && !shows('3_2').length, 'back on the first page, its keys show them again');
+  if (U) say({ cmd: 'clear', uuid: ACT, param: page2.map(k => ({ key: k, actionid: 'id' + k })) });
   // The order rule, on four keys.
   const four = () => ['0_0', '1_0', '2_0', '0_1'].map(last).join();
   const blanks = n => Array(n).fill(pic('blank'));

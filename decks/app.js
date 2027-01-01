@@ -31,7 +31,7 @@ const PULSE = 13;                            //   pulse: 13 pictures, bright to 
 const AGAIN = 40;                            // a picture that stays is sent again every 10 seconds, in case the deck's app lost it
 
 const keys = new Map();
-let step = 0;
+let step = 0, turning;
 
 // ---- A small WebSocket client (the Node 20 some decks use has none built in) ----
 const MAX_MESSAGE = 4 << 20;                 // the deck app's messages are a few hundred bytes
@@ -113,8 +113,9 @@ const ulanzi = {
       k = addKey(id(m), { device: '', col, row, ids: { uuid: m.uuid, key: m.key, actionid: m.actionid } });
       if (!k) return;
     }
-    if (m.cmd === 'setactive') { k.active = m.active !== false && m.active !== 'false'; k.sent = ''; }
-    if (m.cmd === 'run') return press(k);
+    // Turning a page is one message for each key: wait for the last one before drawing.
+    if (m.cmd === 'setactive') { k.active = m.active !== false && m.active !== 'false'; k.sent = ''; clearTimeout(turning); turning = setTimeout(draw, 50); return; }
+    if (m.cmd === 'run') { k.active = true; return press(k); }
     draw();
   },
 };
@@ -144,7 +145,8 @@ const RANK = Object.assign(Object.create(null), { needs: 0, working: 1, done: 2 
 // pets (Claude's, then ChatGPT's); with two decks, each one shows them all.
 function layout() {
   const map = new Map(), byDevice = new Map();
-  for (const k of [...keys.values()].sort((a, b) => a.row - b.row || a.col - b.col)) {
+  // Only the keys of the page that shows, so every page with TaskAlert keys shows all the pets by itself.
+  for (const k of [...keys.values()].filter(k => k.active).sort((a, b) => a.row - b.row || a.col - b.col)) {
     if (!byDevice.has(k.device)) byDevice.set(k.device, new Set());
     byDevice.get(k.device).add(spot(k));
   }
