@@ -62,6 +62,13 @@ namespace TaskAlert
                         Buttons(new string[] { "Open Taskbar Settings" }, new EventHandler[] { delegate { try { Process.Start("ms-settings:taskbar"); } catch { } } });
                     }
                 }
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                if (DeckApp.Found(appData).Exists(delegate (DeckApp a) { return !a.HasPlugin(appData); }))
+                {
+                    Header("Your Deck");
+                    Note("Your pets can show on your deck's keys too. You can also do this later in Settings > General.", 4);
+                    Buttons(new string[] { "Set Up My Deck..." }, new EventHandler[] { delegate { app.ShowDeckWindow(); } });
+                }
                 Header("Privacy");
                 Note("Everything stays on this PC. TaskAlert never goes online.", 4);
 

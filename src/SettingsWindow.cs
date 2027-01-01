@@ -484,6 +484,9 @@ namespace TaskAlert
                 Button clear = new Button(); clear.Text = "Clear"; clear.AutoSize = true; clear.Margin = new Padding(0); clear.Click += delegate { keys.Cleared(); };
                 clear.AccessibleName = "Clear Shortcut"; line.Controls.Add(clear);
                 say(); col.Controls.Add(about);
+                Header("Deck");
+                Buttons(new string[] { "Set Up My Deck..." }, new EventHandler[] { delegate { app.ShowDeckWindow(); } });
+                Note("Shows your pets on a Ulanzi deck, Stream Deck or Stream Dock.", 4);
                 Header("Help");
                 Buttons(new string[] { "Troubleshooting Scan...", "Open Settings File" }, new EventHandler[] {
                     delegate { app.RunDiagnostic(); },

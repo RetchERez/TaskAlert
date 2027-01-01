@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: December 31, 2026. For TaskAlert 1.5.1 and its deck plugins.
+Last updated: December 31, 2026. For TaskAlert 1.5.2 and its deck plugins.
 
 **TaskAlert doesn't collect, send or sell anything about you.** It has no accounts, ads, analytics, telemetry, update checks or crash reports, and no code for going online.
 
@@ -21,7 +21,7 @@ A few small files in `%LOCALAPPDATA%\TaskAlert`: your settings, and the names of
 
 ## What others may see
 
-Pop-ups go through Windows, which can list them in its notification center. If you use a deck, its own app shows the keys and follows its own privacy policy. The Ulanzi plugin reads Ulanzi Studio's page files on your PC to find which page its own keys are on. It keeps nothing else from them and changes nothing in them. So do Claude and ChatGPT; TaskAlert changes nothing about what they do with your data.
+Pop-ups go through Windows, which can list them in its notification center. If you use a deck, its own app shows the keys and follows its own privacy policy. The Ulanzi plugin reads Ulanzi Studio's page files on your PC to find which page its own keys are on. It keeps nothing else from them and changes nothing in them. Only if you click **Set Up** in **Set Up My Deck...**, TaskAlert itself puts the plugin in the folder of your deck's app. Unless you untick the box for it, it also adds a page to your Ulanzi deck and keeps a copy of the files it changed in Ulanzi Studio's `bak` folder. Claude and ChatGPT follow their own privacy policies too, and TaskAlert changes nothing about what they do with your data.
 
 ## Changes and questions
 

@@ -14,7 +14,13 @@ New-Item -ItemType Directory -Force $obj, $dist | Out-Null
 $common = @('/nologo', '/target:winexe', '/optimize+', '/langversion:5', '/highentropyva+',
     '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:Accessibility.dll', '/r:System.Web.Extensions.dll', '/r:System.Management.dll', '/r:System.Security.dll',
     "/r:$fw\WPF\UIAutomationClient.dll", "/r:$fw\WPF\UIAutomationTypes.dll", "/r:$fw\WPF\WindowsBase.dll", "/r:$fw\WPF\System.Speech.dll")
-$src = @(Get-ChildItem (Join-Path $root 'src') -Filter *.cs | ForEach-Object FullName)
+
+# 0. The deck plugins: packed for the release page, and as source for "Set Up My Deck". To test them (needs Node.js): node tools\test-deck.js
+foreach ($t in 'pack-decks.ps1', 'make-deckfiles.ps1') {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\$t")
+    if ($LASTEXITCODE -ne 0) { throw "$t failed" }
+}
+$src = @(Get-ChildItem (Join-Path $root 'src') -Filter *.cs | ForEach-Object FullName) + (Join-Path $obj 'DeckFiles.cs')
 
 function Invoke-Csc([string[]]$extra) {
     & $csc @common @extra $src
@@ -50,6 +56,7 @@ $tests = @(
     @{ File = 'test-chatgpt.ps1'; Says = 'All [\d,]+ .*passed' },
     @{ File = 'test-pets.ps1'; Says = 'All \d+ pet checks passed'; NoExe = $true },
     @{ File = 'test-hostile.ps1'; Says = 'All \d+ hostile-file checks passed' },
+    @{ File = 'test-setup.ps1'; Says = 'All \d+ deck setup checks passed' },
     @{ File = 'check-offline.ps1'; Says = '(?s)Offline check passed.*Privacy check passed' })
 foreach ($t in $tests) {
     $t.Out = Join-Path $obj ($t.File + '.txt')
@@ -67,7 +74,3 @@ foreach ($t in $tests) {
     Remove-Item $t.Out, "$($t.Out).err"
 }
 if ($failed.Count) { throw "failed: $($failed -join ', ')" }
-
-# 4. The deck plugins. To test them (needs Node.js): node tools\test-deck.js
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'tools\pack-decks.ps1')
-if ($LASTEXITCODE -ne 0) { throw "packing the deck plugins failed" }

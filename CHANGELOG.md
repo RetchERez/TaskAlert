@@ -1,7 +1,9 @@
 # Changelog
 
-## 1.5.1 - December 31, 2026
+## 1.5.2 - December 31, 2026
 
+- New **Set Up My Deck** button in Settings... > General. It puts the plugin for a Ulanzi deck or a Stream Dock in place, with nothing to download or unzip. For a Stream Deck it tells you which file to double-click
+- On a Ulanzi deck it can also add a page of TaskAlert keys after your last page
 - Deck keys no longer get stuck after TaskAlert is updated or restarted. Install the new deck plugin to get this
 - Deck pictures that don't change are sent again every 10 seconds, so a key that went blank fills itself again
 - On a Ulanzi deck, each page with TaskAlert keys now shows all your pets by itself. For this, the plugin looks up its own keys in Ulanzi Studio's page files

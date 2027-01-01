@@ -26,7 +26,7 @@ Ordinary Claude chats don't get pets. You can switch off anything you don't use.
 
 <p><img src="docs/media/taskbar.png" alt="Three pets on a real taskbar, enlarged and sorted by color: two need you and one is working"></p>
 <p><img src="docs/media/menu.png" alt="The right-click menu: the list of sessions and tasks, each with its pet, what it's doing and for how long"></p>
-<p><img src="docs/media/settings-pets.png" alt="The Pets page of the settings, with a live preview at the top"> <img src="docs/media/settings-privacy.png" alt="The Privacy page of the settings"></p>
+<p><img src="docs/media/settings-pets.png" alt="The Pets page of the settings, with a live preview at the top"> <img src="docs/media/settings-privacy.png" alt="The Privacy page of the settings"> <img src="docs/media/settings-general.png" alt="The General page of the settings, with the keyboard shortcut and Set Up My Deck"></p>
 
 The names in these pictures are made up.
 
@@ -270,6 +270,7 @@ Right-click any pet for its menu. **Settings...** opens the rest, and changes ar
 - Keep up while Claude is minimized, by reading Claude Code's logs (on by default)
 - A keyboard shortcut of your own for the next one that needs you (blank until you press one)
 - Troubleshooting scan
+- Set Up My Deck, which installs the plugin for a Ulanzi deck or a Stream Dock
 - Open the settings file
 - Uninstall
 
@@ -285,12 +286,30 @@ If you have a deck with picture keys, your pets can live there too, with the sam
 | Mirabox, Ajazz, Fifine and others that use the Stream Dock app (3.10.188 or newer) | `TaskAlert-StreamDock-plugin.zip` |
 | Ulanzi, with Ulanzi Studio | `TaskAlert-Ulanzi-plugin.zip` |
 
+<p><img src="docs/media/deck-setup.png" alt="The Set Up My Deck window, with a box to add a page of TaskAlert keys"></p>
+
+**Ulanzi and Stream Dock**
+
 1. Install TaskAlert
-2. Download the file for your deck from the [latest release](https://github.com/RetchERez/TaskAlert/releases/latest) and install it:
-   - **Stream Deck:** double-click the file and confirm
-   - **Stream Dock:** unzip it into `%APPDATA%\HotSpot\StreamDock\plugins`, then close the Stream Dock app completely (also from the tray) and open it again
-   - **Ulanzi:** unzip it into `%APPDATA%\Ulanzi\UlanziDeck\Plugins`, then close Ulanzi Studio completely (also from the tray) and open it again
+2. Go to Settings... > General and click **Set Up My Deck...**
+3. Close your deck's app when it asks you to, click **Set Up**, then open the app again
+4. Drag **Task** onto as many keys as you want, on any page. On most Ulanzi decks, TaskAlert can add a ready-made page after your last one instead
+
+**Stream Deck**
+
+1. Install TaskAlert
+2. Download `TaskAlert.streamDeckPlugin` from the [latest release](https://github.com/RetchERez/TaskAlert/releases/latest), double-click it and confirm
 3. Drag **Task** onto as many keys as you want, on any page
+
+<details>
+<summary>Installing the Ulanzi or Stream Dock plugin by hand</summary>
+
+Download the zip for your deck from the [latest release](https://github.com/RetchERez/TaskAlert/releases/latest), close the deck's app completely (also from the tray), unzip the file into this folder and open the app again:
+
+- **Ulanzi:** `%APPDATA%\Ulanzi\UlanziDeck\Plugins`
+- **Stream Dock:** `%APPDATA%\HotSpot\StreamDock\plugins`
+
+</details>
 
 How it works on the deck:
 

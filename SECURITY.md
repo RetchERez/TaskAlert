@@ -31,7 +31,7 @@ Claude's and ChatGPT's logs contain your chats, and TaskAlert has to open them t
 
 - **Go online.** It has no networking code, and every build is checked for known networking code, addresses and libraries. The optional deck plugins connect only to the deck's own app on the same PC (127.0.0.1)
 - **Spy.** It has no code to record your keys, read your clipboard, take pictures of your screen, or look up your hardware or network. Every build is checked against a [short list](tools/check-offline.ps1) of the only Windows functions it may use
-- **Change what an app does.** It never writes to Claude's or ChatGPT's files or settings
+- **Change what an app does.** It never writes to Claude's or ChatGPT's files or settings. The one app it can add something to is your deck's: the plugin, and on a Ulanzi deck a page of keys unless you untick that, only when you click **Set Up** in **Set Up My Deck...**. The plugin's files are inside TaskAlert.exe, so nothing is downloaded
 - **Change things for other users.** It never asks for administrator rights
 
 One item on that list can send mouse input. When you press a deck key, TaskAlert sends an empty mouse event, which moves and clicks nothing, because Windows otherwise won't let it bring the app to the front.

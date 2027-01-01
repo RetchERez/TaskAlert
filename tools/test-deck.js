@@ -86,7 +86,7 @@ server.listen(0, '127.0.0.1', async () => {
   const pics = [man.Icon, man.CategoryIcon, man.Actions[0].Icon, man.Actions[0].States[0].Image];
   check(has(man.CodePath || man.CodePathWin) && pics.every(f => which === 'streamdeck' ? has(f + '.png') && has(f + '@2x.png') : has(f)), 'the manifest names files that exist');
   const action = man.Actions[0];
-  check(man.Name === 'TaskAlert' && action.Name === 'Task' && man.Version === (which === 'streamdeck' ? '1.5.1.0' : '1.5.1'), 'the manifest has the right names and version');
+  check(man.Name === 'TaskAlert' && action.Name === 'Task' && man.Version === (which === 'streamdeck' ? '1.5.2.0' : '1.5.2'), 'the manifest has the right names and version');
   check(/Claude sessions and ChatGPT tasks/.test(man.Description) && man.Description.endsWith('Unofficial, not affiliated with Anthropic or OpenAI.'), 'the description says what it shows and that it is unofficial');
   check(action.UUID === (U ? ACT : 'com.retch.taskalert.session') && (U ? man.UUID === 'com.ulanzi.ulanzistudio.taskalert' : which !== 'streamdeck' || man.UUID === 'com.retch.taskalert'), 'the ids match');
   // Added out of order: the keys must still fill left to right, top to bottom.
