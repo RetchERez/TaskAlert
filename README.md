@@ -177,7 +177,7 @@ The encryption is Windows' own (DPAPI), so other users of your PC can't read the
 
 ## Security
 
-- **No networking code.** Every build is checked for it and fails if any turns up. The optional deck plugins talk only to the deck's own app on the same PC
+- **No networking code.** Every build is checked for it and fails if any turns up. The optional deck plugins talk only to the deck's own app on the same PC. The Ulanzi one also looks in Ulanzi Studio's page files for which page its own keys are on, and keeps nothing else from them
 - **No spying code.** It has no code to record your keys, read your clipboard or take pictures of your screen, and every build is checked for that too
 - **No admin rights.** It installs for your Windows user only
 - **No third-party code.** It uses only what comes with Windows

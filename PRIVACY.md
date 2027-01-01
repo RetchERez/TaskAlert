@@ -21,7 +21,7 @@ A few small files in `%LOCALAPPDATA%\TaskAlert`: your settings, and the names of
 
 ## What others may see
 
-Pop-ups go through Windows, which can list them in its notification center. If you use a deck, its own app shows the keys and follows its own privacy policy. So do Claude and ChatGPT; TaskAlert changes nothing about what they do with your data.
+Pop-ups go through Windows, which can list them in its notification center. If you use a deck, its own app shows the keys and follows its own privacy policy. The Ulanzi plugin reads Ulanzi Studio's page files on your PC to find which page its own keys are on. It keeps nothing else from them and changes nothing in them. So do Claude and ChatGPT; TaskAlert changes nothing about what they do with your data.
 
 ## Changes and questions
 

@@ -76,7 +76,7 @@ server.listen(0, '127.0.0.1', async () => {
   deck({ pets: [pulse('a'), { title: 'Ünï "B"', color: 'done', pulse: false, blink: true, frames: [P('green'), P('white')] }, { title: 'C', color: 'needs', pulse: false, blink: false, frames: [P(big)] }] });
   const child = spawn(process.execPath, [path.join(plugin, 'plugin', 'app.js'), ...(U ? ['127.0.0.1', String(server.address().port), 'en'] :
     ['-port', String(server.address().port), '-pluginUUID', 'ABC123', '-registerEvent', 'registerPlugin', '-info', '{"devices":[]}'])],
-    { env: { ...process.env, TASKALERT_DIR: dir, LOCALAPPDATA: local }, stdio: ['ignore', 'inherit', 'pipe'] });
+    { env: { ...process.env, TASKALERT_DIR: dir, LOCALAPPDATA: local, APPDATA: path.join(dir, 'roaming') }, stdio: ['ignore', 'inherit', 'pipe'] });
   child.stderr.on('data', d => { if (!/TaskAlert\.exe ENOENT/.test(d)) process.stderr.write(d); });   // that one is part of the test
   let exited = false; child.on('exit', () => { exited = true; });
   await sleep(700);
@@ -114,12 +114,32 @@ server.listen(0, '127.0.0.1', async () => {
   // Two pages with different keys: the page that shows has all the pets, not what the other page left over.
   deck({ pets: [some('p1'), some('p2')] }); await sleep(600); await until(() => last('0_0') === 'p1' && last('1_0') === 'p2');
   const first = last('0_0') === 'p1' && last('1_0') === 'p2', page1 = ['0_0', '1_0', '2_0', '0_1'], page2 = ['3_2', '4_2'];
-  page1.forEach(hide); page2.forEach(add); page2.forEach(show); await sleep(600); await until(() => last('3_2') === 'p1' && last('4_2') === 'p2');
+  // Ulanzi Studio doesn't say that a page was left, but writes down which key is on which page.
+  const pageFile = (name, at) => { const d = path.join(dir, 'roaming', 'Ulanzi', 'UlanziDeck', 'ProfilesV2', 'a.ulanziProfile', 'Profiles', name); fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'manifest.json'), JSON.stringify({ Controllers: [{ Actions: null }, { Actions: { '9_9': { Action: 'com.someone.else', ActionID: 'x' }, ...Object.fromEntries(Object.entries(at).map(([k, i]) => [k, { Action: ACT, ActionID: i }])) } }] })); };
+  const ids = l => Object.fromEntries(l.map(k => [k, 'id' + k]));
+  if (U) { pageFile('one', ids(page1)); pageFile('two', ids(page2)); } else page1.forEach(hide);
+  page2.forEach(add); await sleep(600); await until(() => last('3_2') === 'p1' && last('4_2') === 'p2');
   check(first && last('3_2') === 'p1' && last('4_2') === 'p2', 'a second page with other keys shows all the pets too');
   hit('4_2'); check(await opened() === 'T p2', 'and its keys open the pets they show');
   got = []; page2.forEach(hide); page1.forEach(show); await sleep(600); await until(() => last('0_0') === 'p1' && last('1_0') === 'p2');
   check(last('0_0') === 'p1' && last('1_0') === 'p2' && !shows('3_2').length, 'back on the first page, its keys show them again');
-  if (U) say({ cmd: 'clear', uuid: ACT, param: page2.map(k => ({ key: k, actionid: 'id' + k })) });
+  if (U) {
+    // What happened on a real deck: one key dragged from page one to page two, by way of another place on page one.
+    say({ cmd: 'clear', uuid: ACT, param: page2.map(k => ({ key: k, actionid: 'id' + k })) });
+    const drag = key => say({ cmd: 'add', uuid: ACT, key, actionid: 'id0_1', param: {} });
+    got = []; drag('3_1'); await sleep(150); drag('2_0');
+    pageFile('one', ids(['0_0', '1_0', '2_0'])); pageFile('two', { '2_0': 'id0_1' });
+    const moved = () => got.filter(m => m.cmd === 'state' && m.actionid === 'id0_1' && m.key === '2_0').map(m => nameOf(m.param.statelist[0].data.slice(22))).pop();
+    await until(() => moved() === 'p1');
+    check(moved() === 'p1', 'a key dragged to another page shows the first pet there, got ' + moved());
+    await sleep(1300); got = []; deck({ pets: [some('w1'), some('w2')] }); await until(() => moved() === 'w1'); await sleep(300);
+    check(moved() === 'w1' && !shows('3_1').length && !shows('0_1').length, 'nothing is sent to the places it was before');
+    check(last('1_0') === 'w2', 'and the first page still shows all the pets');
+    fs.writeFileSync(path.join(dir, 'roaming', 'Ulanzi', 'UlanziDeck', 'ProfilesV2', 'a.ulanziProfile', 'Profiles', 'one', 'manifest.json'), '{"Contr' + ACT); await sleep(1300);
+    check(!exited, 'a half-written page file does no harm');
+    pageFile('two', {}); pageFile('one', ids(page1)); say({ cmd: 'clear', uuid: ACT, param: [{ key: '2_0', actionid: 'id0_1' }] }); add('0_1'); await sleep(1300);
+  }
   // The order rule, on four keys.
   const four = () => ['0_0', '1_0', '2_0', '0_1'].map(last).join();
   const blanks = n => Array(n).fill(pic('blank'));

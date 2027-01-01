@@ -4,7 +4,8 @@
 
 - Deck keys no longer get stuck after TaskAlert is updated or restarted. Install the new deck plugin to get this
 - Deck pictures that don't change are sent again every 10 seconds, so a key that went blank fills itself again
-- On a Ulanzi deck, each page with TaskAlert keys now shows all your pets by itself
+- On a Ulanzi deck, each page with TaskAlert keys now shows all your pets by itself. For this, the plugin looks up its own keys in Ulanzi Studio's page files
+- On a Ulanzi deck, a key you drag somewhere else no longer leaves a pet behind
 
 ## 1.5.0 - December 31, 2026
 

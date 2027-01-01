@@ -4,6 +4,7 @@
 //   deck.json       written by TaskAlert: the pets and their pictures
 //   deck.lock       held open by TaskAlert while it runs; only checked, never read or changed
 //   deck-open.txt   written here when a key is pressed: the pet whose window to open
+// On a Ulanzi deck it also looks up which page its own keys are on, in Ulanzi Studio's page files (see findPages).
 'use strict';
 const net = require('net'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
@@ -31,7 +32,7 @@ const PULSE = 13;                            //   pulse: 13 pictures, bright to 
 const AGAIN = 40;                            // a picture that stays is sent again every 10 seconds, in case the deck's app lost it
 
 const keys = new Map();
-let step = 0, turning;
+let step = 0, soon;
 
 // ---- A small WebSocket client (the Node 20 some decks use has none built in) ----
 const MAX_MESSAGE = 4 << 20;                 // the deck app's messages are a few hundred bytes
@@ -89,7 +90,7 @@ function read() {
 // Each key is kept as { device, col, row, active, sent, ids }, whichever app it came from.
 function addKey(id, k) {
   if (!keys.has(id) && keys.size >= 200) return null;
-  keys.set(id, k = { active: true, sent: '', ...k });
+  keys.set(id, k = { active: true, sent: '', page: '', ...k });
   return k;
 }
 const ulanzi = {
@@ -110,15 +111,38 @@ const ulanzi = {
     let k = keys.get(id(m));
     if (m.cmd === 'add' || !k) {
       const [col, row] = String(m.key).split('_').map(Number);
+      // Dragging a key elsewhere only adds it in the new place: forget the old one.
+      for (const [i, o] of keys) if (o.ids.actionid === m.actionid && o.ids.key !== m.key) keys.delete(i);
+      lookUntil = step + 120;
       k = addKey(id(m), { device: '', col, row, ids: { uuid: m.uuid, key: m.key, actionid: m.actionid } });
       if (!k) return;
     }
-    // Turning a page is one message for each key: wait for the last one before drawing.
-    if (m.cmd === 'setactive') { k.active = m.active !== false && m.active !== 'false'; k.sent = ''; clearTimeout(turning); turning = setTimeout(draw, 50); return; }
+    if (m.cmd === 'setactive') { k.active = m.active !== false && m.active !== 'false'; k.sent = ''; }
     if (m.cmd === 'run') { k.active = true; return press(k); }
-    draw();
+    // A page comes as one message for each key: wait for the last one before drawing.
+    clearTimeout(soon); soon = setTimeout(() => { findPages(); draw(); }, 50);
   },
 };
+// Ulanzi Studio doesn't say which page a key is on, or when you turn the page. Its page files do say where each key is.
+// Only the places of TaskAlert's own keys are taken from them, and only for 30 seconds after a key was added or moved.
+const PAGES = path.join(process.env.APPDATA || '', 'Ulanzi', 'UlanziDeck', 'ProfilesV2');
+let lookUntil = 0;
+const list = d => { try { return fs.readdirSync(d).slice(0, 200); } catch (e) { return []; } };
+function findPages() {
+  const found = new Map();
+  for (const deck of list(PAGES)) for (const page of list(path.join(PAGES, deck, 'Profiles'))) {
+    try {
+      const f = path.join(PAGES, deck, 'Profiles', page, 'manifest.json');
+      if (fs.statSync(f).size > MAX_MESSAGE) continue;
+      const text = fs.readFileSync(f, 'utf8');
+      if (!text.includes(MAIN)) continue;
+      for (const c of JSON.parse(text.replace(/^\uFEFF/, '')).Controllers)
+        for (const [at, a] of Object.entries(c.Actions || {}))
+          if (a && typeof a.Action === 'string' && a.Action.startsWith(MAIN + '.')) found.set(`${at} ${a.ActionID}`, page);
+    } catch (e) { return; }                  // being written right now: next time
+  }
+  for (const k of keys.values()) k.page = found.get(`${k.ids.key} ${k.ids.actionid}`) || '';
+}
 const streamDeck = {
   hello: () => send({ event: ARGS.registerEvent, uuid: ARGS.pluginUUID }),
   show(k, img) { send({ event: 'setImage', context: k.ids.context, payload: { image: img, target: 0 } }); },
@@ -138,17 +162,17 @@ const streamDeck = {
 const app = ARGS ? streamDeck : ulanzi;
 function onMessage(m) { if (m && typeof m === 'object') app.message(m); }
 
-const spot = k => `${k.device}|${k.col}|${k.row}`;
+const spot = k => `${k.device}|${k.page}|${k.col}|${k.row}`;
 const RANK = Object.assign(Object.create(null), { needs: 0, working: 1, done: 2 });
 
 // key position -> what it shows. Keys fill left to right, top to bottom, in the order TaskAlert lists the
 // pets (Claude's, then ChatGPT's); with two decks, each one shows them all.
 function layout() {
   const map = new Map(), byDevice = new Map();
-  // Only the keys of the page that shows, so every page with TaskAlert keys shows all the pets by itself.
-  for (const k of [...keys.values()].filter(k => k.active).sort((a, b) => a.row - b.row || a.col - b.col)) {
-    if (!byDevice.has(k.device)) byDevice.set(k.device, new Set());
-    byDevice.get(k.device).add(spot(k));
+  for (const k of [...keys.values()].sort((a, b) => a.row - b.row || a.col - b.col)) {
+    const page = `${k.device}|${k.page}`;      // every page with TaskAlert keys shows all the pets by itself
+    if (!byDevice.has(page)) byDevice.set(page, new Set());
+    byDevice.get(page).add(spot(k));
   }
   for (const s of byDevice.values()) fill([...s], map);
   return map;
@@ -259,5 +283,5 @@ function load() {
   if (data && data.running && (fresh || step % 20 === 0)) gone = !there(data.pid);
 }
 load();
-setInterval(() => { step++; load(); draw(); }, STEP_MS);
+setInterval(() => { step++; if (!ARGS && step < lookUntil && step % 4 === 0) findPages(); load(); draw(); }, STEP_MS);
 connect();

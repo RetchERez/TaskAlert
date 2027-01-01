@@ -40,7 +40,7 @@ One item on that list can send mouse input. When you press a deck key, TaskAlert
 
 - **Names** of the sessions, tasks and chats with pets, and of ones you mute or keep. Windows encrypts them for your Windows account (DPAPI), so another user, or someone with a copy of the files, can't read them
 - **Your settings**, in plain text. They hold no passwords, and no setting can start a program
-- **Key pictures**, only with a deck plugin installed. They show shortened names unless names are hidden. Encrypted if TaskAlert is installed and the plugin is version 1.3 or newer. The plugin gets the key by starting `TaskAlert.exe /deckkey`, which only works in your Windows account
+- **Key pictures**, only with a deck plugin installed. They show shortened names unless names are hidden. Encrypted if TaskAlert is installed and the plugin is version 1.3 or newer. The Ulanzi plugin also reads Ulanzi Studio's page files, only to find which page its own keys are on. The plugin gets the key by starting `TaskAlert.exe /deckkey`, which only works in your Windows account
 - **A log**, only if you turn one on. It leaves names out unless you choose to have them there, and it turns itself off and is deleted after 7 days unless you pick another time
 - **A troubleshooting report**, only if you run the scan. It has no session names or chat text, and is deleted the next time TaskAlert starts
 
