@@ -641,6 +641,7 @@ namespace TaskAlert
             public static string KeyOf(string title, string id) { return id == null ? title : (Terminals.IsId(id) ? TermKey : ClaudeChats.IsId(id) ? ChatKey : GptKey) + id; }
             public string App { get { return Gpt ? "ChatGPT" : "Claude"; } }
             public int Misses;
+            public bool Lost;                                 // a Claude chat that can't be seen now: its color is from the last look
             public DateTime WorkStart = DateTime.MinValue;
             public DateTime QuietSince = DateTime.MinValue;   // when it first looked done, while still yellow or red
             public bool Unseen;   // finished and not looked at yet: blinks (if on) until you click it or open the session
@@ -1080,7 +1081,8 @@ namespace TaskAlert
         string StateLabel(SessionPet p)
         {
             string st = p.State;
-            if (st == "off") return p.CChat && p.Icon.Visible ? "busy when last seen, open Claude's Chat tab" : p.App + " is closed";
+            if (st == "off") return p.App + " is closed";
+            if (p.Lost) return p.App + (st == "needs" ? " needed you" : " working") + " when last seen" + (Settings.InList(settings.Muted, p.Key) ? ", muted" : "");
             TimeSpan t = DateTime.UtcNow - p.Since;
             string span = t.TotalMinutes < 1 ? "" : t.TotalHours < 1 ? (int)t.TotalMinutes + " min" : (int)t.TotalHours + " h " + t.Minutes + " min";
             string label;
@@ -1345,7 +1347,7 @@ namespace TaskAlert
             sessHead.Enabled = false;
             m.Items.Add(sessHead);
             List<SessionPet> list = new List<SessionPet>();
-            foreach (SessionPet p in pets) if (p.Active && p.State != "" && (p.State != "off" || (p.CChat && p.Icon.Visible))) list.Add(p);
+            foreach (SessionPet p in pets) if (p.Active && p.State != "" && p.State != "off") list.Add(p);
             Dictionary<SessionPet, int> left = new Dictionary<SessionPet, int>();
             foreach (SessionPet p in list) left[p] = IconLeft(p.Icon);
             list.Sort(delegate (SessionPet a, SessionPet b)

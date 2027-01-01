@@ -538,11 +538,12 @@ namespace TaskAlert
             Check(Menu().Contains("Trip") && ((System.Collections.IEnumerable)Deck()["pets"]).Cast<object>().Count() == 2, "in the menu and on the deck");
             // The Code tab
             CLook(true, 20, null, null); Check(States() == "Rome=idle Trip=working", "the Code tab, just now: " + States());
-            CLook(true, 20, null, null); Check(States() == "Rome=idle Trip=off" && Shown("Trip") && Tip("Trip").Contains("Chat tab") && Menu().Contains("Trip"), "nobody can tell any more: " + States() + " " + Tip("Trip"));
-            Claude("Robot", "working"); Check(States() == "Rome=idle Trip=off Robot=working", "sessions beside them: " + States());
-            CLook(false, 20, null, "1:Rome=idle", "2:Trip=working"); Check(States().Contains("Trip=working"), "seen again, still at it: " + States());
-            CLook(false, 40, null, null); CLook(false, 5, null, "2:Trip=idle"); CLook(false, 2, null, "2:Trip=idle"); Check(States().Contains("Trip=idle*"), "seen again, done meanwhile: " + States());
+            CLook(true, 20, null, null); Check(States() == "Rome=idle Trip=working" && Shown("Trip") && Tip("Trip") == "Trip: Claude working when last seen" && Menu().Contains("Trip"), "it keeps its color: " + States() + " " + Tip("Trip"));
+            Claude("Robot", "working"); Check(States() == "Rome=idle Trip=working Robot=working", "sessions beside them: " + States());
+            CLook(false, 20, null, "1:Rome=idle", "2:Trip=working"); Check(States().Contains("Trip=working") && !Tip("Trip").Contains("last seen"), "seen again, still at it: " + States());
+            CLook(false, 40, null, null); CLook(false, 5, null, "2:Trip=idle"); Check(States().Contains("Trip=working"), "not green on one look: " + States()); CLook(false, 2, null, "2:Trip=idle"); Check(States().Contains("Trip=idle*") && Tip("Trip") == "Trip: Claude done, new", "seen again, done meanwhile: " + States());
             CLook(false, 2, null, "2:Trip=working"); for (int i = 0; i < 4; i++) CLook(false, 1900, null, null); Check(!States().Contains("Trip") && States().Contains("Rome=idle"), "after half an hour its pet goes, a green one stays: " + States());
+            CLook(false, 2, null, "6:Lima=needs"); CLook(false, 40, null, null); Check(States().Contains("Lima=needs") && Tip("Lima") == "Lima: Claude needed you when last seen", "a red one stays red: " + States()); CLook(false, 2, null, "6:Lima=idle"); CLook(false, 2, null, "6:Lima=idle");
             // Closed, muted, saved
             CLook(false, 2, null, "3:Oslo=working"); Close("Oslo"); CLook(false, 2, null, "3:Oslo=working"); Check(!States().Contains("Oslo"), "closed stays closed: " + States());
             CLook(false, 2, null, "3:Oslo=needs"); Check(States().Contains("Oslo=needs"), "back with news: " + States());

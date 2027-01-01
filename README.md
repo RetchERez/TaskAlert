@@ -324,7 +324,7 @@ The Stream Deck and Stream Dock plugins passed automated tests, but haven't been
 
 Neither app has an official way to ask what it's doing, so TaskAlert reads what they leave in view on your PC. The main things to know:
 
-- An ordinary Claude chat is seen while Claude's Chat tab is open. On the Code tab, a busy chat's pet turns black after 30 seconds, because nothing there says if it's done
+- An ordinary Claude chat is seen while Claude's Chat tab is open. On the Code tab, a busy chat's pet keeps its color, because nothing there says if it's done
 - An ordinary ChatGPT chat is seen while it's open or its row shows in ChatGPT's sidebar
 - A Codex task waiting for you to approve a command may stay yellow
 - Claude's approval prompts can't be seen while its window is minimized, so keep it open behind other windows
@@ -338,8 +338,8 @@ Don't depend on a pet's color for anything where a mistake would do harm.
 
 - A chat gets its pet when Claude starts to answer, and only if TaskAlert is running at the time. Chats you only open or read don't get one
 - It can be any chat in Claude's list of recent ones, not only the open one
-- Black means it was busy when it was last seen. Click the pet to go to the chat, and it shows yellow or green again. After 30 minutes a black pet goes away
-- While Claude is minimized, chats can't be followed
+- On the Code tab, a busy chat's pet stays yellow or red until the Chat tab is open again, for up to 30 minutes. Hover it and it says "when last seen"
+- While Claude is minimized, it's the same
 - Chats need the Claude app in English
 
 </details>

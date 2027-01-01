@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1 - January 1, 2027
+
+- The pet of a busy Claude chat keeps its color on the Code tab, where it turned black before. Hover it and it says "when last seen", because Claude only shows how its chats are doing on the Chat tab
+
 ## 1.6.0 - January 1, 2027
 
 - Ordinary Claude chats get pets too: yellow while Claude answers, green when it's done. That's any chat in Claude's list of recent ones, and clicking its pet opens it

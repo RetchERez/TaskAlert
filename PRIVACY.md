@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: December 31, 2026. For TaskAlert 1.6.0 and its deck plugins.
+Last updated: December 31, 2026. For TaskAlert 1.6.1 and its deck plugins.
 
 **TaskAlert doesn't collect, send or sell anything about you.** It has no accounts, ads, analytics, telemetry, update checks or crash reports, and no code for going online.
 

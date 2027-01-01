@@ -8,7 +8,8 @@ namespace TaskAlert
     // An ordinary Claude chat, as its window shows it.
     public class ClaudeChat
     {
-        public string Id = "", Title = "", State = "idle";   // working | needs | idle; for a pet also "lost": it can't be seen now
+        public string Id = "", Title = "", State = "idle";   // working | needs | idle | done
+        public bool Lost;     // it can't be seen now: this is how it was
     }
 
     // Ordinary Claude chats keep no log on the PC either. Claude's own list of recent chats says which are running, and each
@@ -343,7 +344,7 @@ namespace TaskAlert
     // What the window says over time. A chat counts from when it's seen working.
     class ClaudeChats
     {
-        class Chat { public string Title, State; public DateTime Seen; public int Quiet; }
+        class Chat { public string Title, State; public DateTime Seen; public int Quiet; public bool Hidden; }
         readonly Dictionary<string, Chat> chats = new Dictionary<string, Chat>();
         readonly HashSet<string> dropped = new HashSet<string>();   // not seen for too long: their pets go
         static readonly TimeSpan Sure = TimeSpan.FromSeconds(30), Kept = TimeSpan.FromMinutes(30);
@@ -373,7 +374,7 @@ namespace TaskAlert
                     }
                     c.Seen = now;
                     if (r.Title.Length > 0) c.Title = r.Title;
-                    if (r.State != "idle") { c.State = r.State; c.Quiet = 0; }
+                    if (r.State != "idle") { c.State = r.State; c.Quiet = 0; c.Hidden = false; }
                     else if (c.State != "done" && ++c.Quiet >= 2) c.State = "done";   // not at once: the list is rebuilt now and then
                 }
             }
@@ -383,7 +384,8 @@ namespace TaskAlert
                 Chat c = chats[id];
                 bool lost = c.State != "done" && now - c.Seen > Sure;
                 if (lost && now - c.Seen > Kept) { chats.Remove(id); dropped.Add(id); continue; }   // nobody knows any more
-                l.Add(new ClaudeChat { Id = id, Title = c.Title, State = lost ? "lost" : c.State });
+                if (lost) c.Hidden = true;
+                l.Add(new ClaudeChat { Id = id, Title = c.Title, State = c.State, Lost = c.State != "done" && c.Hidden });
             }
             return l;
         }
@@ -466,24 +468,26 @@ namespace TaskAlert
                 now.Remove(p.Id);
                 p.Misses = 0;
                 if (p.Title != c.Title) { p.Title = p.Row = c.Title; changed = true; SetPetTip(p); }
-                string st = c.State == "done" ? "idle" : c.State == "lost" ? "off" : c.State;
-                if (st == "off")
+                string st = c.State == "done" ? "idle" : c.State;
+                if (c.Lost)   // it keeps its color
                 {
-                    if (p.State != "off") SetPetState(p, "off", false);
+                    if (!p.Lost) { p.Lost = true; SetPetTip(p); }
                     continue;
                 }
-                bool back = p.State == "off", was = back && p.Icon.Visible;   // was: it was busy when it was last seen
+                bool late = p.Lost, back = p.State == "off";   // late: what changed did so while nobody could see it
+                p.Lost = false;
+                if (late) SetPetTip(p);
                 if (back) { p.State = ""; ShowIcon(p); }
-                if (st == p.State) p.QuietSince = DateTime.MinValue;
+                if (late && st == "idle") { p.QuietSince = DateTime.MinValue; SetPetState(p, st, false); p.Unseen = p.NoTime = true; SetPetTip(p); }
+                else if (st == p.State) p.QuietSince = DateTime.MinValue;
                 else if (Calming(p, st)) { if (Settled(p)) SetPetState(p, st, alertOk); }
                 else { p.QuietSince = DateTime.MinValue; SetPetState(p, st, alertOk && (!back || st == "needs")); }
-                if (was && st == "idle") { p.Unseen = true; p.NoTime = true; SetPetTip(p); }
                 if (p.Unseen && front && p.Id == open && Green(p.State)) MarkSeen(p);
             }
             foreach (ClaudeChat c in now.Values)
             {
                 string st = c.State == "done" ? "idle" : c.State, key = ChatKey + c.Id, closedAt;
-                if (st == "lost") continue;
+                if (c.Lost) continue;
                 if (closedPets.TryGetValue(key, out closedAt))
                 {
                     if (closedAt == st) continue;
@@ -492,7 +496,7 @@ namespace TaskAlert
                 else if (!chatAgain.Remove(c.Id) && st == "idle") continue;   // only what is going on now gets a new pet
                 SessionPet p = FreePet(c.Title, c.Id);
                 if (p == null) break;
-                p.Active = true; p.Misses = 0; p.Title = p.Row = c.Title; p.State = "";
+                p.Active = true; p.Misses = 0; p.Lost = false; p.Title = p.Row = c.Title; p.State = "";
                 ShowIcon(p);
                 SetPetState(p, st, alertOk && st == "needs");
                 changed = true;
