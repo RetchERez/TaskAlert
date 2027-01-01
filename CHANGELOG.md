@@ -3,12 +3,12 @@
 ## 1.3.0 - December 31, 2026
 
 - Ordinary ChatGPT chats get pets too, also old ones you go on with: yellow while ChatGPT writes, green when it's done
-- Their status comes from ChatGPT's window: the chat you have open, and the ones its sidebar shows; the text of the chat isn't read
+- Their status comes from ChatGPT's window: the chat you have open, and the ones its sidebar shows. The text of the chat isn't read
 - Click the pet of a chat to open it, also when it's under Show More or in a closed folder
 - Claude Code sessions in a terminal get pets, and clicking one brings its terminal window forward
 - Names are hidden while Chrome, Edge or a similar browser shares your screen or a window
 - New option Never Save Names: names stay in memory only, apart from the encrypted pictures for a deck
-- The pictures for deck keys are now encrypted, with the 1.3 plugin; older plugins keep working without it
+- The pictures for deck keys are now encrypted, with the 1.3 plugin. Older plugins keep working without it
 - GitHub now builds the release files and keeps a signed record, so you can check a download came from this source
 - The program's own file details now name the same license as LEGAL.md
 
@@ -18,7 +18,7 @@
 
 ## 1.1.0 - December 30, 2026
 
-- After a restart or a power cut, only what's really open gets a pet; pets from before no longer come back, except the ones you keep
+- After a restart or a power cut, only what's really open gets a pet. Pets from before no longer come back, except the ones you keep
 - A question from before you signed in no longer keeps a pet red, unless Claude still lists that session as waiting
 - A step, question card or background job that ended with Claude or the PC no longer counts as running
 - A ChatGPT question that a reply was waiting on no longer keeps its pet red after ChatGPT closes or crashes
@@ -29,16 +29,16 @@
 
 First release.
 
-- A pixel pet by the clock for each Claude Code session and each Codex task in the ChatGPT desktop app; each app has its own switch and its own pet: TV robot, blob, cat, dog or duck
-- Yellow while it works, red when it needs you, green when it's done; or one of four other sets, three of them for color blindness, or your own colors
-- Working pets smile and sway slowly, pets that need you call and then hold still, and finished ones are happy and never move; or choose pulse or stay still
+- A pixel pet by the clock for each Claude Code session and each Codex task in the ChatGPT desktop app. Each app has its own switch and its own pet: TV robot, blob, cat, dog or duck
+- Yellow while it works, red when it needs you, green when it's done, or one of four other sets, three of them for color blindness, or your own colors
+- Working pets smile and sway slowly, pets that need you call and then hold still, and finished ones are happy and never move. You can also choose pulse or stay still
 - Pets start out still if animations are turned off in Windows, and stop moving while the PC is locked
 - While the PC is locked, pop-ups, the voice and deck keys leave names out
 - Hover text with the name, the app, the state and for how long
-- Click a pet or its pop-up to open the session or task; "Open the Next One That Needs You" goes to whatever is waiting
-- Pop-ups, soft chimes and a spoken voice, each with its own switch; quiet hours, a one-hour pause, and mute for single sessions and tasks
+- Click a pet or its pop-up to open the session or task. "Open the Next One That Needs You" goes to whatever is waiting
+- Pop-ups, soft chimes and a spoken voice, each with its own switch, plus quiet hours, a one-hour pause, and mute for single sessions and tasks
 - A settings window with a live preview of the pets, colors and movements you pick
 - Finished pets can blink until you look (off by default)
 - Plugins for Ulanzi, Stream Deck and Stream Dock keys
-- Never goes online; no log unless you turn one on, and then it deletes itself after a week; saved names are encrypted; private mode hides names on screen
+- Never goes online. No log unless you turn one on, and then it deletes itself after a week. Saved names are encrypted. Private mode hides names on screen
 - Installs for your Windows user only, without admin rights

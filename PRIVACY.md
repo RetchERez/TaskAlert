@@ -9,7 +9,7 @@ Last updated: December 31, 2026. For TaskAlert 1.3.0 and its deck plugins.
 - The status and names of your Claude Code sessions, from Claude's window, Claude Code's own logs and its list of running sessions
 - The names of browser windows, only to notice when one is sharing your screen
 - The status and names of your Codex tasks, from the logs and files the ChatGPT desktop app keeps in your `.codex` folder
-- The status and names of your ordinary ChatGPT chats, from the chat list and the open chat in ChatGPT's window; the text of the chat isn't read
+- The status and names of your ordinary ChatGPT chats, from the chat list and the open chat in ChatGPT's window. The text of the chat isn't read
 
 Those logs also hold your chats, and TaskAlert has to open them to see when something starts, stops or asks you. What was said is never saved, shown or passed on.
 
