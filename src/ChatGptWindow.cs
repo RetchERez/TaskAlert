@@ -98,6 +98,123 @@ namespace TaskAlert
             return false;
         }
 
+        // ---- A chat the list doesn't show right now ----
+        // Only after you clicked its pet: looks behind each "Show more" and in each closed folder, and closes again what
+        // didn't have it. Nothing else in the list is ever pressed.
+        const int COLLAPSED = 0x400, EXPANDED = 0x200, MaxPages = 6;
+        class Toggle { public IAccessible Button; public string Kind; }   // more | less | closed | open
+
+        public static bool OpenHidden(IntPtr hwnd, string title)
+        {
+            if (window != IntPtr.Zero && Native.IsWindowVisible(window)) hwnd = window;
+            DateTime until = DateTime.UtcNow.AddSeconds(25);
+            List<int> opened = new List<int>();
+            int folder = -1;   // the one the places being looked at are in
+            bool found = false;
+            List<Toggle> all = Toggles(hwnd);
+            for (int i = 0; !found && i < all.Count && DateTime.UtcNow < until; i++)
+            {
+                if (all[i].Kind == "open") folder = i;
+                else if (all[i].Kind == "closed")
+                {
+                    folder = i;
+                    int had = Count(hwnd);
+                    if (!Press(all[i])) continue;
+                    opened.Add(i);
+                    found = Appears(hwnd, title, had);
+                    all = Toggles(hwnd);
+                }
+                else if (all[i].Kind == "more")
+                {
+                    for (int page = 0; page < MaxPages && !found && i < all.Count && all[i].Kind == "more" && DateTime.UtcNow < until; page++)
+                    {
+                        int had = Count(hwnd);
+                        if (!Press(all[i])) break;
+                        found = Appears(hwnd, title, had);
+                        all = Toggles(hwnd);
+                    }
+                    if (!found && i < all.Count && all[i].Kind == "less" && Press(all[i]))
+                    {
+                        System.Threading.Thread.Sleep(200);
+                        all = Toggles(hwnd);
+                    }
+                }
+            }
+            for (int i = opened.Count - 1; i >= 0; i--)   // from the bottom up, so the places above stay the same
+            {
+                if (found && opened[i] == folder) continue;
+                all = Toggles(hwnd);
+                if (opened[i] < all.Count && all[opened[i]].Kind == "open" && Press(all[opened[i]])) System.Threading.Thread.Sleep(200);
+            }
+            return found && Open(hwnd, title);
+        }
+
+        static int Count(IntPtr hwnd) { IAccessible at = ListOf(hwnd); return at != null ? RowsIn(at).Count : 0; }
+
+        // The list takes a moment to show more: waits until it has grown and stopped growing, two seconds at most.
+        static bool Appears(IntPtr hwnd, string title, int had)
+        {
+            int before = had;
+            for (DateTime until = DateTime.UtcNow.AddSeconds(2); DateTime.UtcNow < until; )
+            {
+                System.Threading.Thread.Sleep(150);
+                IAccessible at = ListOf(hwnd);
+                if (at == null) continue;
+                List<Row> l = RowsIn(at);
+                if (l.Exists(delegate (Row r) { return Settings.CleanName(r.Title) == title; })) return true;
+                if (l.Count != had && l.Count == before) return false;
+                before = l.Count;
+            }
+            return false;
+        }
+
+        static bool Press(Toggle t) { try { t.Button.accDoDefaultAction(0); return true; } catch { return false; } }
+
+        static IAccessible ListOf(IntPtr hwnd)
+        {
+            int budget = 6000;
+            IAccessible root = Scanner.MsaaRoot(hwnd);
+            return root != null ? Find(root, 0, ref budget) : null;
+        }
+
+        // What opens and closes parts of the list, from top to bottom.
+        static List<Toggle> Toggles(IntPtr hwnd)
+        {
+            List<Toggle> all = new List<Toggle>();
+            IAccessible at = ListOf(hwnd);
+            if (at == null) return all;
+            List<IAccessible> buttons = new List<IAccessible>();
+            int budget = 6000;
+            Buttons(at, 0, ref budget, buttons);
+            List<string> names = new List<string>();
+            foreach (IAccessible b in buttons) names.Add(Name(b) ?? "");
+            // A folder is known by the "New chat in <folder>" button beside it; a chat has none, and is never pressed here.
+            HashSet<string> known = new HashSet<string>(names);
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                string name = names[i], kind = null;
+                if (name == "Show more") kind = "more";
+                else if (name == "Show less") kind = "less";
+                else if (name.Length > 0 && (known.Contains("New chat in " + name) || (name == "Recents" && known.Contains("New chat outside a project"))))
+                {
+                    int state = 0;
+                    try { object s = buttons[i].get_accState(0); if (s is int) state = (int)s; } catch { }
+                    kind = (state & COLLAPSED) != 0 ? "closed" : (state & EXPANDED) != 0 ? "open" : null;
+                }
+                if (kind != null) all.Add(new Toggle { Button = buttons[i], Kind = kind });
+            }
+            return all;
+        }
+        static void Buttons(IAccessible at, int depth, ref int budget, List<IAccessible> l)
+        {
+            if (depth > 30) return;
+            foreach (IAccessible a in Scanner.Kids(at))
+            {
+                if (--budget < 0) return;
+                if (Role(a) == ROLE_BUTTON) l.Add(a); else Buttons(a, depth + 1, ref budget, l);
+            }
+        }
+
         static IAccessible Find(IAccessible at, int depth, ref int budget)
         {
             if (depth > 60) return null;

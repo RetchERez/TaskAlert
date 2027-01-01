@@ -4,6 +4,7 @@
 
 - Ordinary ChatGPT chats get pets too, also old ones you go on with: yellow while ChatGPT writes, green when it's done
 - Their status comes from ChatGPT's window: the chat you have open, and the ones its sidebar shows; the text of the chat isn't read
+- Click the pet of a chat to open it, also when it's under Show More or in a closed folder
 - Claude Code sessions in a terminal get pets, and clicking one brings its terminal window forward
 - Names are hidden while Chrome, Edge or a similar browser shares your screen or a window
 - New option Never Save Names: names stay in memory only, apart from the encrypted pictures for a deck

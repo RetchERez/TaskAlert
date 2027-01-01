@@ -19,7 +19,7 @@ From version 1.3 on, GitHub builds the files from the source here and keeps a si
 - Read the names of browser windows, to hide names while one is sharing your screen
 - Read Codex's logs in `%USERPROFILE%\.codex\sessions`, the task names in `session_index.jsonl`, and one entry of the database `.codex-global-state.sqlite` that says which task is open
 - Read the names and status in the chat list of ChatGPT's window, the name of the open chat and the names of its buttons, through the same interface
-- Open a session in Claude, by clicking it in Claude's list, a chat in ChatGPT, by clicking it in ChatGPT's list, or a task in ChatGPT, through the `codex://` link ChatGPT registers with Windows; only when you ask for it
+- Open a session in Claude, by clicking it in Claude's list, a chat in ChatGPT, by clicking it in ChatGPT's list (if it isn't shown, under "Show more" or in a closed folder), or a task in ChatGPT, through the `codex://` link ChatGPT registers with Windows; only when you ask for it
 - Write its own files in `%LOCALAPPDATA%\TaskAlert`, and its startup, Start menu and uninstall entries for your Windows user
 - Start itself, Notepad, Explorer and Windows' taskbar settings, and Windows' command prompt to finish uninstalling
 - Turn on Windows 10's "Always show all icons" option and restart Explorer, after asking you

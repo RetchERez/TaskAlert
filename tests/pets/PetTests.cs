@@ -521,7 +521,24 @@ namespace TaskAlert
             public override string Description { get { return D; } }
             public override int GetChildCount() { return In.Count; }
             public override AccessibleObject GetChild(int i) { return i >= 0 && i < In.Count ? In[i] : null; }
-            public override void DoDefaultAction() { clicked = N; }
+            public Action Do; public AccessibleStates S;
+            public override AccessibleStates State { get { return S; } }
+            public override void DoDefaultAction() { clicked = N; pressed.Add(N); if (Do != null) Do(); }
+        }
+        static readonly List<string> pressed = new List<string>();
+        // A folder with chats behind its "Show more", or closed
+        static Part Folder(string name, bool closed, params string[] hidden)
+        {
+            Part rows = new Part(AccessibleRole.List, null, RowOf(name + " 1", null, "")), head = new Part(AccessibleRole.PushButton, name), more = new Part(AccessibleRole.PushButton, "Show more"), tail = new Part(AccessibleRole.ListItem, null, more);
+            Part all = new Part(AccessibleRole.ListItem, null, new Part(AccessibleRole.Grouping, null, head), new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "New chat in " + name)));
+            rows.In.Add(tail); head.S = closed ? AccessibleStates.Collapsed : AccessibleStates.Expanded; if (!closed) all.In.Add(rows);
+            head.Do = delegate { if (all.In.Remove(rows)) head.S = AccessibleStates.Collapsed; else { all.In.Add(rows); head.S = AccessibleStates.Expanded; } };
+            more.Do = delegate
+            {
+                if (more.N == "Show more") { more.N = "Show less"; foreach (string h in hidden) rows.In.Insert(1, RowOf(h, null, "")); }
+                else { more.N = "Show more"; rows.In.RemoveRange(1, hidden.Length); }
+            };
+            return all;
         }
         class Page : Control
         {
@@ -547,6 +564,7 @@ namespace TaskAlert
             List<ChatRow> l = ChatList.Read(h, taskNames.Contains);
             return l == null ? "no list" : string.Join("|", l.Select(r => r.Title + "=" + r.State + (r.Unread ? "*" : "") + (r.Was != null ? "<" + r.Was : "")).ToArray());
         }
+        static void Names(Part p, List<string> l) { if (p.R == AccessibleRole.PushButton) l.Add(p.N); foreach (Part q in p.In) Names(q, l); }
         static void Again() { Set2(typeof(ChatList), "nextWalk", DateTime.MinValue); Set2(typeof(ChatList), "nextSearch", DateTime.MinValue); }
 
         static void ChatWindow()
@@ -571,6 +589,26 @@ namespace TaskAlert
                 clicked = null; Check(!ChatList.Open(h, "Trap") && !ChatList.Open(h, "Pin chat") && clicked == null, "nothing else is ever clicked: " + clicked);
                 side.N = "Something else"; Again(); Set2(typeof(ChatList), "list", null); Set2(typeof(ChatList), "rows", null); Check(Seen(h) == "no list", "a closed sidebar: " + Seen(h));
             }
+            // A chat behind "Show more", or in a closed folder
+            using (Form f = new Form())
+            {
+                Part one = Folder("Cooking", false, "Stew", "Bread"), two = Folder("Travel", true, "Oslo"), three = Folder("Work", false, "Plan", "Budget");
+                Part trap = RowOf("Closed looking chat", null, ""); trap.In[0].S = AccessibleStates.Collapsed;
+                Page p = new Page(); p.Root = new Part(AccessibleRole.Document, null, new Part(AccessibleRole.Grouping, "Chat history", new Part(AccessibleRole.List, null, trap, one, two, three))); p.Size = new System.Drawing.Size(300, 300);
+                f.Controls.Add(p); f.Show(); IntPtr h = p.Handle; Application.DoEvents(); Set2(typeof(ChatList), "window", IntPtr.Zero);
+                Func<string> shape = delegate { List<string> l = new List<string>(); Names(p.Root, l); return string.Join(",", l.ToArray()); };
+                string was = shape();
+                pressed.Clear(); Check(!ChatList.Open(h, "Budget") && ChatList.OpenHidden(h, "Budget") && clicked == "Budget", "found under Show more: " + clicked);
+                Check(!pressed.Contains("Closed looking chat") && !pressed.Any(x => x.StartsWith("New chat")) && pressed.Count(x => x == "Budget") == 1, "only what opens the list was pressed: " + string.Join(",", pressed.ToArray()));
+                Check(!shape().Contains("Stew"), "what didn't have it is closed again: " + shape()); Check(shape().EndsWith("Show less") && !shape().Contains("Travel 1"), "a folder opened on the way is closed again: " + shape());
+                pressed.Clear(); ChatList.OpenHidden(h, "nothing"); three.In.Last().In.Last().In[0].DoDefaultAction(); if (shape() != was) three.In.Last().In.Last().In[0].DoDefaultAction();
+                was = shape(); Check(ChatList.OpenHidden(h, "Oslo") && clicked == "Oslo", "in a closed folder, under its Show more: " + clicked);
+                two.In.Last().In.Last().In[0].DoDefaultAction(); ((Part)two.In[0].In[0]).DoDefaultAction(); Check(shape() == was, "the rest is as it was: " + shape());
+                clicked = null; pressed.Clear(); Check(!ChatList.OpenHidden(h, "Gone") && shape() == was, "a chat that's gone: everything as it was: " + shape());
+                Check(!pressed.Any(x => x.EndsWith(" 1") || x == "Closed looking chat"), "and no chat was opened");
+            }
+            Set2(typeof(ChatList), "window", IntPtr.Zero);
+
             // The open chat: its name at the top, and the message box
             Part head = new Part(AccessibleRole.ButtonMenu, "Trip"), stop = new Part(AccessibleRole.PushButton, "Stop"), row = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Add files and more"), new Part(AccessibleRole.PushButton, "Dictate"));
             Part inTalk = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.StaticText, "Stop"), new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Copy message")), new Part(AccessibleRole.ButtonMenu, "More actions"));

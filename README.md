@@ -130,6 +130,7 @@ TaskAlert reads what the two apps leave in view on your PC. Neither app has an o
 **ChatGPT**
 
 - Ordinary chats keep no log on your PC, so their status comes from ChatGPT's window: the chat you have open, and the ones its sidebar shows. The window can be behind others
+- Clicking the pet of a chat the sidebar doesn't show looks for it under Show More and in closed folders, which can take a few seconds and leaves the part with that chat open
 - A chat in a closed folder or under Show More is only seen while it's open. If you leave it while it works, its pet stays yellow until you open it again, for up to 30 minutes
 - An ordinary chat gets its pet a few seconds after it starts to work, and only if TaskAlert is running at the time
 - While ChatGPT is minimized or its sidebar is closed, the pet of a chat may stay as it was, and after 30 minutes a yellow one goes away until the list can be seen again

@@ -16,6 +16,7 @@ namespace TaskAlert
         DateTime startedUtc = DateTime.UtcNow;   // or when ChatGPT's pets were last switched on
         bool gptWasShown = true, gptScanning = false;
         string gptError = "";
+        volatile bool openingChat = false;
         string gptState = "off";     // off | ready | working | needs
         bool gptInFront = false;     // at the last scan
         // Tasks whose finished reply has had its pet, and when that reply ended. A pet you removed doesn't come back for it.
@@ -200,20 +201,28 @@ namespace TaskAlert
                 ChatGptApp.Found f = ChatGptApp.Find();
                 if (!ChatGptApp.Show()) { NoGptWindow(); return; }
                 string title = p.Title;
+                if (openingChat) return;   // one click at a time
+                openingChat = true;
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
                 {
-                    // Right after the window is back on screen, its list can take a moment.
-                    bool ok = false;
-                    for (int i = 0; i < 6 && !(ok = ChatList.Open(f.Hwnd, title)); i++) System.Threading.Thread.Sleep(400);
-                    Log.Write("open: " + (ok ? "opened " : "ChatGPT's list doesn't show ") + Log.Name(title));
-                    ChatRow on = ok ? null : OpenChat.Read(f.Hwnd);
-                    if (ok || (on != null && on.Title == title)) return;
                     try
                     {
+                        // Right after the window is back on screen, its list can take a moment.
+                        bool ok = false;
+                        for (int i = 0; i < 3 && !(ok = ChatList.Open(f.Hwnd, title)); i++)
+                        {
+                            ChatRow at = OpenChat.Read(f.Hwnd);
+                            if (at != null && at.Title == title) return;   // it's on the screen already
+                            System.Threading.Thread.Sleep(300);
+                        }
+                        if (!ok) ok = ChatList.OpenHidden(f.Hwnd, title);
+                        Log.Write("open: " + (ok ? "opened " : "ChatGPT's list doesn't show ") + Log.Name(title));
+                        if (ok) return;
                         invoker.BeginInvoke((MethodInvoker)delegate { Popup(BalloonIcon(), "Can't find this chat in ChatGPT's list",
-                            "It may be in a closed folder or under Show More. Once ChatGPT's list shows it, clicking the pet opens it.", false, null); });
+                            "It may have been renamed, archived or deleted, or ChatGPT's sidebar is closed.", false, null); });
                     }
-                    catch { }
+                    catch (Exception ex) { Log.Trouble("open: " + Log.Why(ex)); }
+                    finally { openingChat = false; }
                 });
                 return;
             }
