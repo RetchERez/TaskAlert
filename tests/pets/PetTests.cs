@@ -268,6 +268,8 @@ namespace TaskAlert
             Looks();
 
             Links();
+            Chats();
+            ChatWindow();
             Upsets();
 
             // Many at once
@@ -333,6 +335,153 @@ namespace TaskAlert
             Check(string.Join(" ", deck) == right, "sorted on deck keys, " + what + ": " + string.Join(" ", deck));
             Check(string.Join(" ", menu) == right, "sorted in the menu, " + what + ": " + string.Join(" ", menu));
             Check(pets.All(p => ((NotifyIcon)Get(p, "Icon")).Text.StartsWith(Get(p, "Title") + ":")), "each icon has its own pet's hover text, " + what);
+        }
+
+        // ---- Ordinary ChatGPT chats: from the rows of ChatGPT's list to pets ----
+        static GptChats chats; static DateTime clock, began; static readonly HashSet<string> taskNames = new HashSet<string>(); static bool unnamed;
+        // "Name=working", "Name=needs", "Name=idle", "Name=unread", "New<Old=working" (renamed); null: the list can't be seen
+        static List<GptTask> Look(bool front, bool still, double seconds, params string[] list)
+        {
+            clock = clock.AddSeconds(seconds);
+            List<ChatRow> rows = list == null ? null : list.Select(x =>
+            {
+                string[] p = x.Split('='), n = p[0].Split('<');
+                return new ChatRow { Title = n[0], Was = n.Length > 1 ? n[1] : null, State = p[1] == "unread" ? "idle" : p[1], Unread = p[1] == "unread" };
+            }).ToList();
+            string[] known = Pets().Where(p => GptChats.IsId((string)Get(p, "Id"))).Select(p => (string)Get(p, "Title")).ToArray();
+            List<GptTask> l = chats.Update(rows, still, taskNames.Contains, unnamed, known, began, clock);
+            Gpt(front, null, l.ToArray());
+            return l;
+        }
+        static void NewChats() { Fresh(); chats = new GptChats(); clock = DateTime.UtcNow; began = clock.AddHours(-1); taskNames.Clear(); unnamed = false; }
+
+        static void Chats()
+        {
+            // An old chat you go on with
+            NewChats(); Look(false, false, 0, "Trip=idle", "Soup=unread");
+            Check(States() == "", "chats that do nothing get no pet: " + States());
+            Look(false, false, 2, "Trip=working", "Soup=unread"); Look(false, false, 2, "Trip=working", "Soup=unread");
+            Check(States() == "", "a new one is looked at for a moment first: " + States());
+            Look(false, false, 2, "Trip=working", "Soup=unread");
+            Check(States() == "Trip=working" && Tip("Trip") == "Trip: ChatGPT working", "an old chat that works again gets a pet: " + States());
+            Look(false, false, 2, "Trip=unread", "Soup=unread"); Check(States() == "Trip=idle*", "its reply ended: green and new: " + States());
+            Look(true, false, 2, "Trip=unread", "Soup=unread"); Check(States() == "Trip=idle*", "still unread in ChatGPT: " + States());
+            Look(false, false, 2, "Trip=idle", "Soup=unread"); Check(States() == "Trip=idle*", "ChatGPT isn't in front: " + States());
+            Look(true, false, 2, "Trip=idle", "Soup=unread"); Check(States() == "Trip=idle", "looked at: " + States());
+            Look(false, false, 2, "Trip=needs", "Soup=unread"); Check(States() == "Trip=needs", "it asks: " + States());
+            Look(false, false, 2, "Trip=working", "Trip=needs"); Check(States() == "Trip=needs", "two with one name: the one that needs you counts: " + States());
+
+            // Removed and closed pets
+            Look(false, false, 2, "Trip=idle"); Call(app, "ClearStandbyPets"); Look(false, false, 2, "Trip=idle"); Check(States() == "", "a removed one stays away: " + States());
+            Look(false, false, 2, "Trip=working"); Check(States() == "Trip=working", "until it works again: " + States());
+            Close("Trip"); Look(false, false, 2, "Trip=working"); Check(States() == "", "closed: " + States());
+            Look(false, false, 2, "Trip=idle"); Check(States() == "Trip=idle*", "back when its state changes: " + States());
+
+            // Codex tasks are in the same list, and have logs
+            NewChats(); taskNames.Add("Build"); for (int i = 0; i < 4; i++) Look(false, false, 2, "Build=working");
+            Check(States() == "", "a task is left to its log: " + States());
+            unnamed = true; for (int i = 0; i < 4; i++) Look(false, false, 2, "Fresh one=working");
+            Check(States() == "", "a running task without a name could be this one: " + States());
+            Check(chats.HasNew(new List<ChatRow> { new ChatRow { Title = "Fresh one", State = "working" } }, taskNames.Contains) && !chats.HasNew(new List<ChatRow> { new ChatRow { Title = "Build", State = "working" }, new ChatRow { Title = "X" } }, taskNames.Contains), "what is worth a look at the logs");
+            unnamed = false; Look(false, false, 2, "Fresh one=working"); Check(States() == "Fresh one=working", "a chat after all: " + States());
+            taskNames.Add("Fresh one"); for (int i = 0; i < 4; i++) Look(false, false, 2, "Fresh one=working");
+            Check(States() == "", "a task after all: " + States());
+
+            // A new chat gets its name while it works
+            NewChats(); for (int i = 0; i < 3; i++) Look(false, false, 2, "New chat=working");
+            Options.Muted = new string[] { "ChatGPT:" + GptChats.IdOf("New chat") };
+            Look(false, false, 2, "Paris<New chat=working"); Check(States() == "Paris=working" && Pets().Count == 1, "renamed, the same pet: " + States());
+            Check(Options.Muted[0] == "ChatGPT:" + GptChats.IdOf("Paris"), "still muted"); Options.Muted = new string[0];
+            Look(false, false, 2, "Paris=idle"); Check(States() == "Paris=idle*", "and it finishes under its new name: " + States());
+
+            // The list is rebuilt, a folder is closed, the sidebar is closed, the window is minimized
+            NewChats(); for (int i = 0; i < 3; i++) Look(false, false, 2, "A=working", "B=idle");
+            Look(false, false, 2, "B=idle"); Look(false, false, 2, "B=idle"); Check(States() == "A=working", "missing for a moment: " + States());
+            Look(false, false, 2, "A=working", "B=idle"); Look(false, false, 2, null); Look(false, false, 60, null); Check(States() == "A=working", "no list: as it was: " + States());
+            Look(false, false, 2, "A=idle", "B=idle"); Check(States() == "A=idle*", "it ended meanwhile: " + States());
+            Look(false, false, 2, "A=working", "B=idle"); for (int i = 0; i < 8; i++) Look(false, false, 2, "B=idle"); Check(States() == "", "archived: " + States());
+            for (int i = 0; i < 3; i++) Look(false, false, 2, "A=working");
+            for (int i = 0; i < 20; i++) Look(false, true, 60, "A=working"); Check(States() == "A=working", "minimized for 20 minutes: " + States());
+            for (int i = 0; i < 20; i++) Look(false, true, 60, "A=working"); Check(States() == "", "nothing stays yellow for ever: " + States());
+            Look(false, false, 2, "A=working"); Check(States() == "A=working", "the window is back: " + States());
+            for (int i = 0; i < 40; i++) Look(false, false, 60, "A=working"); Check(States() == "A=working", "a long reply in plain view: " + States());
+
+            // ChatGPT and TaskAlert start again
+            Feed(false, false, null, new GptTask[0]); began = clock; Look(false, false, 2, "A=idle"); Check(States() == "A=idle", "ChatGPT started again: nothing runs, and that's no news: " + States());
+            Call(app, "SavePets"); Check(!File.ReadAllText(Path.Combine(dir, "pets.txt")).Contains("chat-") && Settings.Unseal(File.ReadAllText(Path.Combine(dir, "pets.txt"))).Contains(GptChats.IdOf("A") + " A"), "saved, encrypted");
+            Start(); Options.GreenAfterSeconds = 0; chats = new GptChats(); Look(false, false, 2, "A=idle"); Check(States() == "A=idle", "TaskAlert started again: " + States());
+            Check(Menu().Contains("A"), "in the menu");
+            Set(app, "menuPet", Pet("A")); Check(Menu().Contains("Mute This Chat"), "it's called a chat");
+
+            Check(GptChats.IsId(GptChats.IdOf("x")) && GptChats.IdOf("x") != GptChats.IdOf("y"), "numbers of chats");
+            foreach (string bad in new string[] { null, "", "chat-", "chat-zz", "chat-0123456789abcdef0123456 ", "chat-0123456789abcdef012345678", Id(1) }) Check(!GptChats.IsId(bad), "no number of a chat: " + bad);
+            foreach (string s in new string[] { "Working=working", "Needs input=needs", "Needs approval=needs", "Awaiting approval=needs", "Unread=unread", "Task failed=", "Pinned chat=", "=", "working=" }) Check((ChatList.StateOf(s.Split('=')[0]) ?? "") == s.Split('=')[1], "status " + s);
+            foreach (object p in Pets()) ((NotifyIcon)Get(p, "Icon")).Visible = false;
+            Fresh();
+        }
+
+        // ---- A pretend ChatGPT window, laid out like the real one: the list, and a chat with things in it that look like rows ----
+        class Part : AccessibleObject
+        {
+            public string N, D; public AccessibleRole R; public List<Part> In = new List<Part>();
+            public Part(AccessibleRole r, string n, params Part[] inside) { R = r; N = n; In.AddRange(inside); }
+            public override AccessibleRole Role { get { return R; } }
+            public override string Name { get { return N; } set { } }
+            public override string Description { get { return D; } }
+            public override int GetChildCount() { return In.Count; }
+            public override AccessibleObject GetChild(int i) { return i >= 0 && i < In.Count ? In[i] : null; }
+            public override void DoDefaultAction() { clicked = N; }
+        }
+        class Page : Control
+        {
+            public Part Root;
+            protected override AccessibleObject CreateAccessibilityInstance() { return new Whole(this); }
+            class Whole : ControlAccessibleObject
+            {
+                public Whole(Control c) : base(c) { }
+                public override int GetChildCount() { return ((Page)Owner).Root.In.Count; }
+                public override AccessibleObject GetChild(int i) { return ((Page)Owner).Root.GetChild(i); }
+            }
+        }
+        static Part RowOf(string name, string status, string about)
+        {
+            Part b = new Part(AccessibleRole.PushButton, name, new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.StaticText, name)),
+                new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Pin chat"), new Part(AccessibleRole.PushButton, "Archive chat")));
+            b.D = about;
+            if (status != null) b.In.Insert(1, new Part(AccessibleRole.StatusBar, status));
+            return new Part(AccessibleRole.ListItem, null, b);
+        }
+        static string Seen(IntPtr h)
+        {
+            List<ChatRow> l = ChatList.Read(h, taskNames.Contains);
+            return l == null ? "no list" : string.Join("|", l.Select(r => r.Title + "=" + r.State + (r.Unread ? "*" : "") + (r.Was != null ? "<" + r.Was : "")).ToArray());
+        }
+        static void Again() { Set2(typeof(ChatList), "nextWalk", DateTime.MinValue); Set2(typeof(ChatList), "nextSearch", DateTime.MinValue); }
+
+        static void ChatWindow()
+        {
+            Part a = RowOf("Trip", null, "Pinned chat"), b = RowOf("Soup", "Working", ""), c = RowOf("Build", "Working", ""), d = RowOf("Poem", null, "Unread");
+            Part folder = new Part(AccessibleRole.ListItem, null, new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "New chat in Home")), new Part(AccessibleRole.List, null, c, d));
+            Part side = new Part(AccessibleRole.Grouping, "Chat history", new Part(AccessibleRole.PushButton, "New chat"), new Part(AccessibleRole.List, null, a, b), new Part(AccessibleRole.List, null, folder));
+            // In the chat itself: a list with a button called like a chat, and the words the list goes by
+            Part talk = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.StaticText, "Chat history"), RowOf("Trap", "Working", "Unread"), new Part(AccessibleRole.PushButton, "Chat history", RowOf("Trap 2", "Working", "")));
+            taskNames.Clear(); taskNames.Add("Build");
+            using (Form f = new Form())
+            {
+                Page p = new Page(); p.Root = new Part(AccessibleRole.Document, null, talk, new Part(AccessibleRole.Grouping, null, side)); p.Size = new System.Drawing.Size(300, 300);
+                f.Controls.Add(p); f.Show(); IntPtr h = p.Handle; Application.DoEvents(); Again();
+                Check(Seen(h) == "Trip=idle|Soup=working|New chat in Home=idle|Build=idle|Poem=idle*", "ChatGPT's list, and nothing from the chat (a folder's button never has a status): " + Seen(h));
+                a.In[0].In.Insert(1, new Part(AccessibleRole.StatusBar, "Working")); b.In[0].In.RemoveAt(1); d.In[0].D = "";
+                Check(Seen(h) == "Trip=working|Soup=idle|New chat in Home=idle|Build=idle|Poem=idle", "one starts, one ends, one is read: " + Seen(h));
+                a.In[0].In[1].N = "Needs input"; Check(Seen(h).StartsWith("Trip=needs|"), "then it asks: " + Seen(h));
+                a.In[0].In[1].N = null; a.In[0].In[1].In.Add(new Part(AccessibleRole.StaticText, "Working")); Check(Seen(h).StartsWith("Trip=working|"), "a status in letters only: " + Seen(h));
+                a.In[0].N = "Rome"; string renamed = Seen(h); Check(renamed.StartsWith("Rome=working<Trip|"), "a new name: " + renamed); Check(Seen(h).StartsWith("Rome=working|"), "told once: " + Seen(h));
+                clicked = null; Check(ChatList.Open(h, "Soup") && clicked == "Soup", "opened by clicking its row: " + clicked);
+                clicked = null; Check(!ChatList.Open(h, "Trap") && !ChatList.Open(h, "Pin chat") && clicked == null, "nothing else is ever clicked: " + clicked);
+                side.N = "Something else"; Again(); Set2(typeof(ChatList), "list", null); Set2(typeof(ChatList), "rows", null); Check(Seen(h) == "no list", "a closed sidebar: " + Seen(h));
+            }
+            Set2(typeof(ChatList), "rows", null); Set2(typeof(ChatList), "list", null); Again();
+            Check(ChatList.Read(IntPtr.Zero, taskNames.Contains) == null, "no window"); taskNames.Clear();
         }
 
         static void Upsets()

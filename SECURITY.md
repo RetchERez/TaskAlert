@@ -13,7 +13,8 @@ The program has no code-signing certificate, so Windows may warn about an unknow
 - Read the names of buttons, links and sessions in Claude's window, through the accessibility interface Windows has for screen readers
 - Read Claude Code's logs in `%USERPROFILE%\.claude\projects`
 - Read Codex's logs in `%USERPROFILE%\.codex\sessions`, the task names in `session_index.jsonl`, and one entry of the database `.codex-global-state.sqlite` that says which task is open
-- Open a session in Claude, by clicking it in Claude's list, or a task in ChatGPT, through the `codex://` link ChatGPT registers with Windows; only when you ask for it
+- Read the names and status in the chat list of ChatGPT's window, through the same interface
+- Open a session in Claude, by clicking it in Claude's list, a chat in ChatGPT, by clicking it in ChatGPT's list, or a task in ChatGPT, through the `codex://` link ChatGPT registers with Windows; only when you ask for it
 - Write its own files in `%LOCALAPPDATA%\TaskAlert`, and its startup, Start menu and uninstall entries for your Windows user
 - Start itself, Notepad, Explorer and Windows' taskbar settings, and Windows' command prompt to finish uninstalling
 - Turn on Windows 10's "Always show all icons" option and restart Explorer, after asking you
@@ -31,7 +32,7 @@ One item on that list can send mouse input. When you press a deck key, TaskAlert
 
 ## What its files hold
 
-- **Names** of the sessions and tasks with pets, and of ones you mute or keep. Windows encrypts them for your Windows account (DPAPI), so another user, or someone with a copy of the files, can't read them
+- **Names** of the sessions, tasks and chats with pets, and of ones you mute or keep. Windows encrypts them for your Windows account (DPAPI), so another user, or someone with a copy of the files, can't read them
 - **Your settings**, in plain text; they hold no passwords, and no setting can start a program
 - **Key pictures**, only with a deck plugin installed; they show shortened names unless Private Mode is on or the PC is locked, and are not encrypted
 - **A log**, only if you turn one on; it leaves names out unless you choose to have them there, and it turns itself off and is deleted after 7 days unless you pick another time

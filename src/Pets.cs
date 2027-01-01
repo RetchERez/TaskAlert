@@ -837,7 +837,7 @@ namespace TaskAlert
                         // "-ChatGPT:<task> <when its reply ended>"
                         string[] gone = t.Substring(GoneKey.Length).Split(' ');
                         long ticks;
-                        if (gone.Length == 2 && ChatGptApp.TaskLink(gone[0]) != null && long.TryParse(gone[1], out ticks) && ticks > 0 && ticks <= DateTime.UtcNow.Ticks)
+                        if (gone.Length == 2 && IsGptId(gone[0]) && long.TryParse(gone[1], out ticks) && ticks > 0 && ticks <= DateTime.UtcNow.Ticks)
                         { gptDone[gone[0]] = new DateTime(ticks, DateTimeKind.Utc); continue; }
                     }
                     string id = null;
@@ -847,7 +847,7 @@ namespace TaskAlert
                         int sp = (t + " ").IndexOf(' ');
                         id = t.Substring(GptKey.Length, sp - GptKey.Length);
                         t = t.Substring(Math.Min(t.Length, sp + 1));
-                        if (ChatGptApp.TaskLink(id) == null) continue;
+                        if (!IsGptId(id)) continue;
                     }
                     bool dup = false;
                     foreach (SessionPet q in pets) if (q.Key == (id == null ? t : GptKey + id)) dup = true;
@@ -1357,7 +1357,7 @@ namespace TaskAlert
                 };
                 m.Items.Add(closeOne);
                 bool muted = Settings.InList(settings.Muted, target.Key);
-                m.Items.Add(Check(target.Gpt ? "Mute This Task" : "Mute This Session", muted, delegate
+                m.Items.Add(Check(GptChats.IsId(target.Id) ? "Mute This Chat" : target.Gpt ? "Mute This Task" : "Mute This Session", muted, delegate
                 {
                     settings.Muted = Settings.WithItem(settings.Muted, target.Key, !muted); SaveSettings();
                     Log.Write("pet: " + Log.Name(target.Title) + " " + (muted ? "unmuted" : "muted"));

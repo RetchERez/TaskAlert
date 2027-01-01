@@ -302,7 +302,23 @@ namespace TaskAlert
         [DllImport("oleacc.dll")] static extern int AccessibleChildren([MarshalAs(UnmanagedType.Interface)] IAccessible acc, int start, int count,
             [Out, MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.Struct, SizeParamIndex = 2)] object[] kids, out int got);
 
-        static IAccessible MsaaRoot(IntPtr hwnd)
+        // The parts inside another part; none if it's gone.
+        internal static List<IAccessible> Kids(IAccessible acc)
+        {
+            List<IAccessible> l = new List<IAccessible>();
+            try
+            {
+                int count = acc.accChildCount, got;
+                if (count <= 0) return l;
+                object[] kids = new object[count];
+                if (AccessibleChildren(acc, 0, count, kids, out got) != 0) return l;
+                for (int i = 0; i < got; i++) { IAccessible a = kids[i] as IAccessible; if (a != null) l.Add(a); }
+            }
+            catch { }
+            return l;
+        }
+
+        internal static IAccessible MsaaRoot(IntPtr hwnd)
         {
             Guid iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");
             object o;

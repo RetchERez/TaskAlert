@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - December 31, 2026
+
+- Ordinary ChatGPT chats get pets too, also old ones you go on with: yellow while ChatGPT writes, green when it's done
+- Their status comes from the chat list in ChatGPT's window, so ChatGPT's sidebar has to be open; TaskAlert doesn't read the text of the chat
+- Click the pet of a chat to open it in ChatGPT
+- The program's own file details now name the same license as LEGAL.md
+
 ## 1.1.1 - December 30, 2026
 
 - Going on with an old ChatGPT task gives it a pet again, however long ago it began

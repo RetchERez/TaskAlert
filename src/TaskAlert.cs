@@ -1,10 +1,10 @@
-// TaskAlert - a tray pet for each Claude session and each ChatGPT task (Windows).
+// TaskAlert - a tray pet for each Claude session and each ChatGPT task or chat (Windows).
 //   Yellow = it's working
 //   Red    = it needs you: a question or an approval
 //   Green  = it's done
 //   Black  = the apps are closed
 // Claude's sessions are read from its window, through the interface Windows has for screen readers, and from Claude
-// Code's session logs. ChatGPT's tasks are read from the logs its desktop app keeps (see ChatGptLogs.cs).
+// Code's session logs. ChatGPT's tasks are read from the logs its desktop app keeps (see ChatGptLogs.cs), its chats from the list in its window (ChatGptWindow.cs).
 // Button names and row statuses live in settings.ini, so they can be updated without rebuilding if Claude changes.
 //
 // Written for the C# 5 compiler that ships with Windows (.NET Framework 4.x); see build.ps1.
@@ -32,10 +32,10 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("TaskAlert")]
 [assembly: AssemblyProduct("TaskAlert")]
 [assembly: AssemblyDescription("Tray pets for Claude sessions and ChatGPT tasks. Unofficial; not made or endorsed by Anthropic or OpenAI.")]
-[assembly: AssemblyCopyright("MIT License. Claude is a trademark of Anthropic, PBC. ChatGPT is a trademark of OpenAI.")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
-[assembly: AssemblyInformationalVersion("1.1.1")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Retch, all rights reserved. Claude is a trademark of Anthropic, PBC. ChatGPT is a trademark of OpenAI.")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyInformationalVersion("1.2.0")]
 // The Windows functions this app calls only ever come from the Windows folder, not from the folder the exe is in. (Windows
 // and .NET load more by themselves, so unpack a download into a new folder.)
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -44,7 +44,7 @@ namespace TaskAlert
 {
     static class Program
     {
-        public const string Version = "1.1.1";
+        public const string Version = "1.2.0";
         public const string QuitEventName = "Local\\TaskAlertQuit";
         public const string HelloEventName = "Local\\TaskAlertHello";
         public const string MutexName = "Local\\TaskAlertDesktopTray";

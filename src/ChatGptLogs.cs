@@ -7,13 +7,16 @@ using System.Web.Script.Serialization;
 
 namespace TaskAlert
 {
-    // One ChatGPT (Codex) task, as its log says it stands now.
+    // One ChatGPT task, as its log says it stands now, or an ordinary chat (see ChatGptWindow.cs).
     public class GptTask
     {
         public string Id = "", Title = "", State = "";   // working | needs | done
         public int Background;       // helpers and commands still running
         public DateTime LastUtc;     // the newest entry in its log
         public DateTime EndedUtc;    // when the last reply ended
+        // Ordinary chats only:
+        public bool Chat, Looked;    // Looked: ChatGPT doesn't call it unread
+        public string OldId;         // its number before it was renamed
     }
 
     // One log file (rollout-*.jsonl): one task, or one helper that a task started. Only a few kinds of entries matter:
@@ -360,6 +363,7 @@ namespace TaskAlert
         readonly string root;
         readonly Dictionary<string, GptLog> logs = new Dictionary<string, GptLog>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, string> names = new Dictionary<string, string>();
+        HashSet<string> titles = new HashSet<string>();   // the same names, as they show
         DateTime nextListing = DateTime.MinValue, namesStamp = DateTime.MinValue;
         long namesLength = -1;
         int round;
@@ -370,6 +374,10 @@ namespace TaskAlert
 
         public GptLogs() : this(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex")) { }
         public GptLogs(string root) { this.root = root; }
+
+        public bool IsTask(string title) { return titles.Contains(title); }
+        // Look for new logs at the next read, not in up to 15 seconds.
+        public void Hurry() { nextListing = DateTime.MinValue; }
 
         // appStarted: whatever ran before ChatGPT was last started is gone.
         public List<GptTask> Read(DateTime now, DateTime appStarted)
@@ -532,6 +540,9 @@ namespace TaskAlert
                         if (names.Count < 20000 || names.ContainsKey((string)id)) names[(string)id] = Clean((string)name);
                     }
                 }
+                HashSet<string> all = new HashSet<string>();
+                foreach (string n in names.Values) all.Add(Settings.CleanName(n));
+                titles = all;
                 namesLength = fi.Length; namesStamp = fi.LastWriteTimeUtc;
             }
             catch (IOException) { }

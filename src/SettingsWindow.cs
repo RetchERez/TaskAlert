@@ -50,8 +50,8 @@ namespace TaskAlert
             protected void ShowBoxes()
             {
                 Box("Claude Sessions", app.settings.ShowClaude, delegate (bool on) { app.settings.ShowClaude = on; app.AppsChanged(); }, true);
-                Box("ChatGPT Tasks", app.settings.ShowChatGpt, delegate (bool on) { app.settings.ShowChatGpt = on; app.AppsChanged(); }, true);
-                Note("Codex tasks in the desktop app only, not ordinary chats.", 22);
+                Box("ChatGPT Tasks and Chats", app.settings.ShowChatGpt, delegate (bool on) { app.settings.ShowChatGpt = on; app.AppsChanged(); }, true);
+                Note("In its desktop app. Chats show while ChatGPT's sidebar is open.", 22);
             }
 
             // Which figure each app has.
@@ -438,7 +438,7 @@ namespace TaskAlert
                 Note("Saved names are encrypted; only your Windows account can read them.", 4);
                 Header("What TaskAlert Reads");
                 Note("Claude: the names of buttons and sessions in its window, and Claude Code's session logs.", 4);
-                Note("ChatGPT: the logs its desktop app keeps in the .codex folder, the names of your tasks, and which task is open.", 4);
+                Note("ChatGPT: the chat list in its window, the logs its desktop app keeps in the .codex folder, the names of your tasks, and which task is open.", 4);
                 Note("Those logs also hold your chats. TaskAlert only looks for when something starts, stops or asks you a question; what was said is never saved or shown.", 4);
                 Note("It never goes online, takes screenshots, or reads your keys, clipboard, hardware or network.", 4);
 

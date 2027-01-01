@@ -5,12 +5,14 @@ using System.Windows.Forms;
 
 namespace TaskAlert
 {
-    // ChatGPT's tasks as pets. They use the same pets, alerts and menus as Claude's sessions (see Pets.cs); only where
-    // they come from differs: the logs of the ChatGPT desktop app say everything, its window isn't read.
+    // ChatGPT's tasks and chats as pets. They use the same pets, alerts and menus as Claude's sessions (see Pets.cs); only
+    // where they come from differs: Codex tasks have logs that say everything, ordinary chats only show in ChatGPT's window.
     partial class AlertContext
     {
         const string GptKey = "ChatGPT:";
         static readonly GptLogs gptLogs = new GptLogs();
+        readonly GptChats gptChats = new GptChats();
+        volatile string[] chatPets = new string[0];   // the names of chats that have a pet
         DateTime startedUtc = DateTime.UtcNow;   // or when ChatGPT's pets were last switched on
         bool gptWasShown = true, gptScanning = false;
         string gptError = "";
@@ -30,7 +32,11 @@ namespace TaskAlert
             GptScan g = new GptScan();
             g.App = s.ShowChatGpt ? ChatGptApp.Find() : new ChatGptApp.Found();
             if (!g.App.Running) return g;
+            List<ChatRow> rows = ChatList.Read(g.App.Hwnd, gptLogs.IsTask);
+            if (gptChats.HasNew(rows, gptLogs.IsTask)) gptLogs.Hurry();
             g.Tasks = gptLogs.Read(DateTime.UtcNow, g.App.Started);
+            bool unnamed = g.Tasks.Exists(delegate (GptTask t) { return t.State != "done" && t.Title.Length == 0; });
+            g.Tasks.AddRange(gptChats.Update(rows, Native.IsIconic(g.App.Hwnd), gptLogs.IsTask, unnamed, chatPets, g.App.Started, DateTime.UtcNow));
             // Which task is on screen only matters while one waits to be looked at.
             if (g.App.Foreground && gptUnseen) g.Open = OpenTaskReader.Read();
             return g;
@@ -40,6 +46,9 @@ namespace TaskAlert
         {
             if (gptScanning) return;
             gptScanning = true;
+            List<string> chats = new List<string>();
+            foreach (SessionPet p in pets) if (p.Active && GptChats.IsId(p.Id)) chats.Add(p.Title);
+            chatPets = chats.ToArray();
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 GptScan g = null;
@@ -83,7 +92,13 @@ namespace TaskAlert
             }
             bool alertOk = !settings.OnlyWhenUnfocused || !g.App.Foreground;
             Dictionary<string, GptTask> now = new Dictionary<string, GptTask>();
-            foreach (GptTask t in g.Tasks) now[t.Id] = t;
+            HashSet<string> looked = new HashSet<string>();   // chats you've seen the end of, going by ChatGPT itself
+            foreach (GptTask t in g.Tasks)
+            {
+                now[t.Id] = t;
+                if (t.Looked && g.App.Foreground) looked.Add(t.Id);
+                if (t.OldId != null) ChatRenamed(t);
+            }
             foreach (SessionPet p in pets)
             {
                 if (!p.Active || !p.Gpt) continue;
@@ -101,14 +116,14 @@ namespace TaskAlert
                 if (back) { p.State = ""; ShowIcon(p); }
                 if (p.Title != title) { p.Title = title; changed = true; SetPetTip(p); }
                 if (p.Background != t.Background) { p.Background = t.Background; SetPetTip(p); }
-                if (st == "idle") gptDone[p.Id] = t.EndedUtc;
+                if (st == "idle" && t.EndedUtc != DateTime.MinValue) gptDone[p.Id] = t.EndedUtc;
                 if (st == p.State) p.QuietSince = DateTime.MinValue;
                 else if (Calming(p, st)) { if (Settled(p)) SetPetState(p, st, alertOk); }
                 else { p.QuietSince = DateTime.MinValue; SetPetState(p, st, alertOk && !back); }
-                if (back && st == "idle") { p.Since = t.EndedUtc; p.NoTime = false; SetPetTip(p); }
+                if (back && st == "idle" && t.EndedUtc != DateTime.MinValue) { p.Since = t.EndedUtc; p.NoTime = false; SetPetTip(p); }
             }
             GptTask latest = null;
-            foreach (GptTask t in g.Tasks) if (latest == null || t.LastUtc > latest.LastUtc) latest = t;
+            foreach (GptTask t in g.Tasks) if (!t.Chat) if (latest == null || t.LastUtc > latest.LastUtc) latest = t;
             foreach (GptTask t in now.Values)
             {
                 string st = t.State == "done" ? "idle" : t.State, key = GptKey + t.Id, closedAt;
@@ -137,12 +152,27 @@ namespace TaskAlert
             foreach (SessionPet p in pets)
             {
                 if (!p.Active || !p.Gpt) continue;
-                if (p.Unseen && p.Id == g.Open) MarkSeen(p);
+                if (p.Unseen && (p.Id == g.Open || (Green(p.State) && looked.Contains(p.Id)))) MarkSeen(p);
                 if (p.Unseen) gptUnseen = true;
                 if (p.State == "needs" || (p.State == "working" && gptState != "needs")) gptState = p.State;
             }
             if (changed) SavePets();
         }
+
+        // A chat goes by its name, so its pet has to follow when that changes.
+        void ChatRenamed(GptTask t)
+        {
+            string from = GptKey + t.OldId, to = GptKey + t.Id, closedAt;
+            foreach (SessionPet p in pets) if (p.Active && p.Id == t.OldId) p.Id = t.Id;
+            if (closedPets.TryGetValue(from, out closedAt)) { closedPets.Remove(from); closedNames.Remove(from); closedPets[to] = closedAt; closedNames[to] = t.Title; }
+            if (!Settings.InList(settings.Muted, from) && !Settings.InList(settings.Kept, from)) return;
+            settings.Muted = Settings.Renamed(settings.Muted, from, to);
+            settings.Kept = Settings.Renamed(settings.Kept, from, to);
+            SaveSettings();
+        }
+
+        // What ChatGPT's pets may be saved under.
+        static bool IsGptId(string id) { return ChatGptApp.TaskLink(id) != null || GptChats.IsId(id); }
 
         // Only what is going on now gets a new pet, never an old chat: something working, a question from the last hour or
         // since, and a reply that ended while this app was running or in the 3 hours before. The latest task counts for a day,
@@ -162,6 +192,21 @@ namespace TaskAlert
         void OpenGpt(SessionPet p)
         {
             MarkSeen(p);
+            if (GptChats.IsId(p.Id))
+            {
+                // Chats have no address of their own that's known here: bring ChatGPT to the front, and click it in the list.
+                ChatGptApp.Found f = ChatGptApp.Find();
+                if (!ChatGptApp.Show()) { NoGptWindow(); return; }
+                string title = p.Title;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    // Right after the window is back on screen, its list can take a moment.
+                    bool ok = false;
+                    for (int i = 0; i < 6 && !(ok = ChatList.Open(f.Hwnd, title)); i++) System.Threading.Thread.Sleep(400);
+                    Log.Write("open: " + (ok ? "opened " : "ChatGPT's list doesn't show ") + Log.Name(title));
+                });
+                return;
+            }
             if (!ChatGptApp.OpenTask(p.Id)) { Log.Write("open: ChatGPT couldn't open the task"); NoGptWindow(); }
         }
 

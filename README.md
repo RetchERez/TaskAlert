@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/media/pets.gif" width="1000" alt="The five pets, TV robot, blob, cat, dog and duck, while working (yellow), needing you (red) and done (green)"></p>
 <h1 align="center">TaskAlert</h1>
-<p align="center">A little pixel pet by your clock for every Claude session and every ChatGPT task, so you can see which are busy, which are done, and which are waiting on you.</p>
+<p align="center">A little pixel pet by your clock for every Claude session and every ChatGPT task or chat, so you can see which are busy, which are done, and which are waiting on you.</p>
 <p align="center"><a href="#install">Install</a> · <a href="#what-the-colors-mean">Colors</a> · <a href="#privacy">Privacy</a> · <a href="#limits">Limits</a> · <a href="#features">Features</a> · <a href="#options">Options</a> · <a href="#decks-optional">Decks</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="PRIVACY.md">Privacy Policy</a> · <a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 **It reads** the status of your sessions and tasks from files and windows on your PC. **It keeps** a few small files, with names encrypted and no log unless you turn one on. **It sends** nothing. [Every file, and how to check](#privacy).
@@ -10,11 +10,11 @@ For Windows 10 and 11. It follows two apps, and you can switch either one off:
 | Pet | App | What gets a pet |
 |---|---|---|
 | A TV robot, unless you pick another | Claude desktop app | Each Claude Code session (the Code tab) |
-| A blob, unless you pick another | ChatGPT desktop app from the Microsoft Store | Each Codex task |
+| A blob, unless you pick another | ChatGPT desktop app from the Microsoft Store | Each Codex task, and each ordinary chat you use |
 
 Pick a pet for each app in the settings: TV Robot, Blob, Cat, Dog or Duck.
 
-Ordinary chats, in either app, don't get pets. See [Limits](#limits).
+Ordinary Claude chats don't get pets. See [Limits](#limits).
 
 > **Unofficial.** TaskAlert is not made by, affiliated with or endorsed by Anthropic or OpenAI. See [Disclaimer](#disclaimer).
 
@@ -87,7 +87,7 @@ TaskAlert is made for people who don't want one more program looking over their 
 | | |
 |---|---|
 | **Reads for Claude** | The names of buttons and sessions in Claude's window, through the interface Windows has for screen readers; Claude Code's logs in `%USERPROFILE%\.claude\projects`; Claude's version number |
-| **Reads for ChatGPT** | Codex's logs in `%USERPROFILE%\.codex\sessions`; the task names in `session_index.jsonl`; one entry of `.codex-global-state.sqlite` that says which task is open |
+| **Reads for ChatGPT** | The names and status in the chat list of ChatGPT's window, through the interface Windows has for screen readers, but not the text of the chat; Codex's logs in `%USERPROFILE%\.codex\sessions`; the task names in `session_index.jsonl`; one entry of `.codex-global-state.sqlite` that says which task is open |
 | **Reads in Windows** | Which of the two apps is running or in front; your Windows version; a few settings, such as whether animations are on and whether TaskAlert starts with Windows; whether a deck plugin is installed |
 | **Keeps** | A few small files on your PC, listed below |
 | **Sends** | Nothing, to anyone; there are no accounts, telemetry, update checks or crash reports of its own |
@@ -101,7 +101,7 @@ Everything is in `%LOCALAPPDATA%\TaskAlert`, and uninstalling deletes that folde
 | File | What's in it | When it's deleted |
 |---|---|---|
 | `settings.ini` | Your settings; the names of sessions you mute or keep, encrypted | When you uninstall; **Clear Saved Data...** empties the names |
-| `pets.txt` | The names of sessions and tasks with pets, encrypted, so the pets come back after a restart | **Clear Saved Data...**; a name goes when its pet does |
+| `pets.txt` | The names of sessions, tasks and chats with pets, encrypted, so the pets come back after a restart | **Clear Saved Data...**; a name goes when its pet does |
 | `log.txt`, `log.old.txt` | Events such as color changes, clicks and errors. **Off by default.** When on, it leaves names out unless you want them, writes a repeated error at most once an hour, and stays under about 400 KB | When you turn it off, and by itself 7 days after you turned it on (you can change that) |
 | `scan.txt` | The troubleshooting report, only if you run the scan; it holds no session names or chat text | The next time TaskAlert starts |
 | `deck.json` | **Only with a deck plugin.** The pictures for the keys. They are not encrypted, and they show shortened session and task names unless Private Mode is on | Emptied when you exit TaskAlert; deleted by **Clear Saved Data...**, and within seconds of TaskAlert running without a deck plugin |
@@ -129,7 +129,11 @@ TaskAlert reads what the two apps leave in view on your PC. Neither app has an o
 
 **ChatGPT**
 
-- Only Codex tasks in the ChatGPT desktop app get pets; ordinary ChatGPT chats can't be seen
+- Ordinary chats keep no log on your PC, so their status comes from the chat list in ChatGPT's sidebar. Keep the sidebar open, and the folder the chat is in; the window can be behind others
+- An ordinary chat gets its pet a few seconds after it starts to work, and only if TaskAlert is running at the time
+- While ChatGPT is minimized or its sidebar is closed, the pet of a chat may stay as it was; after 30 minutes a yellow one goes away until the list can be seen again
+- Chats are told apart by name, so two with the same name share a pet
+- Chats need the ChatGPT app in English; Codex tasks don't
 - Prompts asking you to approve a shell command don't show in Codex's logs, so a task waiting for one may stay yellow instead of turning red
 - A task that finished before TaskAlert started gets a pet if that was in the 3 hours before, or if it's your latest one from the last 24 hours; older ones, and any from before you signed in to Windows, don't
 - Question cards turn the pet red, and so does a reply that ends with a question mark, for up to 24 hours or until you write back
