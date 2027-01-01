@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.1 - not released yet
+## 1.5.1 - December 31, 2026
 
 - Deck keys no longer get stuck after TaskAlert is updated or restarted. Install the new deck plugin to get this
 - Deck pictures that don't change are sent again every 10 seconds, so a key that went blank fills itself again
