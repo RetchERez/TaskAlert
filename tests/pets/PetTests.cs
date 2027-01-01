@@ -596,6 +596,21 @@ namespace TaskAlert
                 // The Code tab, and back to the chat through its tab
                 side.In.Add(nav); page.V = "https://claude.ai/epitaxy/x"; s = see(true); Check(s == "no list open none", "the Code tab: " + s);
                 radios.In[0].Do = delegate { page.V = "https://claude.ai/new"; }; pressed.Clear(); Check(ClaudeChatList.Open(h, Num(1), 2) && string.Join("|", pressed.ToArray()) == "Claude|Trip Includes an artifact", "from the Code tab: " + string.Join("|", pressed.ToArray()));
+                // On the Code tab with its sidebar closed
+                Part show = new Part(AccessibleRole.PushButton, "Show sidebar"), top = page.In[0]; top.In.Clear(); top.In.Add(show); page.V = "https://claude.ai/epitaxy/x";
+                show.Do = delegate { top.In.Clear(); top.In.Add(radios); }; see(true); pressed.Clear();
+                Check(ClaudeChatList.Open(h, Num(1), 4) && string.Join("|", pressed.ToArray()) == "Show sidebar|Claude|Trip Includes an artifact", "the sidebar first: " + string.Join("|", pressed.ToArray()));
+                // A session, from the Chat tab: a chat there has the same name
+                rows.In.Add(CRow(7, "Robot", "")); page.V = "https://claude.ai/chat/" + Num(2);
+                Part sessions = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "New session in Work"), new Part(AccessibleRole.Link, "Robot"), new Part(AccessibleRole.Link, "Boat"), new Part(AccessibleRole.PushButton, "New session in Home"));
+                Part talkBox = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Press and hold to record"), new Part(AccessibleRole.Link, "Robot")));
+                List<Part> chatSide = side.In.ToList(), chatMain = main.In.ToList(); int robots = 0; sessions.In[1].Do = delegate { robots++; };
+                radios.In[0].S = AccessibleStates.Checked; radios.In[1].Do = delegate { page.V = "https://claude.ai/epitaxy/y"; side.In.Clear(); side.In.Add(sessions); main.In.Clear(); main.In.Add(talkBox); radios.In[0].S = 0; radios.In[1].S = AccessibleStates.Checked; };
+                see(true); pressed.Clear(); Set2(typeof(Scanner), "cachedRows", null); Scanner.OpenSession(h, "Robot", "Robot");
+                Check(string.Join("|", pressed.ToArray()) == "Code|Robot" && robots == 1, "a session from the Chat tab: " + string.Join("|", pressed.ToArray()));
+                pressed.Clear(); Scanner.OpenSession(h, "Robot", "Robot"); Check(string.Join("|", pressed.ToArray()) == "Robot" && robots == 2, "no tab is pressed when it's open already: " + string.Join("|", pressed.ToArray()));
+                radios.In[0].Do = delegate { page.V = "https://claude.ai/new"; side.In.Clear(); side.In.AddRange(chatSide); main.In.Clear(); main.In.AddRange(chatMain); radios.In[1].S = 0; radios.In[0].S = AccessibleStates.Checked; };
+                pressed.Clear(); Check(ClaudeChatList.Open(h, Num(1), 4) && string.Join("|", pressed.ToArray()) == "Claude|Trip Includes an artifact", "and a chat from there: " + string.Join("|", pressed.ToArray()));
                 page.V = "https://claude.ai/login"; side.In.Clear(); main.In.Clear(); s = see(true); Check(s == "no list open none", "nothing there: " + s);
             }
             ClaudeChatList.Forget(); Check(ClaudeChatList.Read(IntPtr.Zero).Rows == null, "no window");

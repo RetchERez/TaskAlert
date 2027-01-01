@@ -252,13 +252,25 @@ namespace TaskAlert
         // session list can take a moment to be readable. A collapsed sidebar is opened first.
         public static void OpenSession(IntPtr hwnd, string row, string title)
         {
+            // Another tab may be open: what's remembered counts for nothing there, and a chat can have the session's name.
+            ClaudeChatList.Going going = new ClaudeChatList.Going();
+            ClaudeChatList.Tab tab = ClaudeChatList.GoTo(hwnd, true, going);
+            bool away = tab == ClaudeChatList.Tab.Moving;
+            if (away) Log.Write("open: going to Claude's Code tab first");
             // Fast paths first: the remembered rows, then the remembered list.
-            if (OpenViaCachedRows(row, title)) { Log.Write("open: opened " + Log.Name(title)); return; }
-            if (MsaaDefaultAction(hwnd, listPath, row, title, null)) { Log.Write("open: opened " + Log.Name(title) + " (search)"); return; }
-            DateTime until = DateTime.UtcNow.AddSeconds(3);
+            if (!away && OpenViaCachedRows(row, title)) { Log.Write("open: opened " + Log.Name(title)); return; }
+            if (!away && MsaaDefaultAction(hwnd, listPath, row, title, null)) { Log.Write("open: opened " + Log.Name(title) + " (search)"); return; }
+            DateTime until = DateTime.UtcNow.AddSeconds(away ? 8 : 3);
             bool triedSidebar = false, found = false;
             while (true)
             {
+                if (tab == ClaudeChatList.Tab.Moving)
+                {
+                    if (DateTime.UtcNow > until) break;
+                    Thread.Sleep(200);
+                    tab = ClaudeChatList.GoTo(hwnd, true, going);
+                    continue;
+                }
                 try
                 {
                     // Look for the list anew: it may have moved, or the sidebar was closed.

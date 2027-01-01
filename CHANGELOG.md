@@ -4,6 +4,7 @@
 
 - Ordinary Claude chats get pets too: yellow while Claude answers, green when it's done. That's any chat in Claude's list of recent ones, and clicking its pet opens it
 - On the Code tab, Claude doesn't say how its chats are doing. A chat that was busy then gets a black pet until the Chat tab is open again
+- Clicking a pet goes to the right tab in Claude first: Code for a session, Chat for a chat
 - A new ChatGPT chat gets its pet before it has a name, also when ChatGPT's sidebar is closed
 
 ## 1.5.2 - December 31, 2026

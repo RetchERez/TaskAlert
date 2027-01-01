@@ -20,7 +20,7 @@ namespace TaskAlert
         public class Look { public List<ClaudeChat> Rows; public string OpenId; public ClaudeChat Open; }   // Rows: null if the list can't be seen
 
         const string MoreFor = "More options for ";
-        const int ROLE_DOCUMENT = 0x0F, ROLE_MAIN = 0x10, ROLE_GROUP = 0x14, ROLE_LINK = 0x1E, ROLE_GRAPHIC = 0x28, ROLE_TEXT = 0x29, ROLE_EDITTEXT = 0x2A, ROLE_BUTTON = 0x2B, ROLE_RADIO = 0x2D, ROLE_MENUBUTTON = 0x39, STATE_UNAVAILABLE = 1;
+        const int ROLE_DOCUMENT = 0x0F, ROLE_MAIN = 0x10, ROLE_GROUP = 0x14, ROLE_LINK = 0x1E, ROLE_GRAPHIC = 0x28, ROLE_TEXT = 0x29, ROLE_EDITTEXT = 0x2A, ROLE_BUTTON = 0x2B, ROLE_RADIO = 0x2D, ROLE_MENUBUTTON = 0x39, STATE_UNAVAILABLE = 1, STATE_CHECKED = 0x10;
 
         class Row { public IAccessible Link; public string Id, Title, Name; }
         static readonly object gate = new object();   // a click on a pet looks too
@@ -259,49 +259,82 @@ namespace TaskAlert
         // Goes to the Chat tab if need be, and clicks the chat in the list. Nothing else is ever pressed.
         public static bool Open(IntPtr hwnd, string id, double seconds)
         {
-            bool tab = false, side = false;
+            Going going = new Going();
+            bool side = false;
             for (DateTime until = DateTime.UtcNow.AddSeconds(seconds); ; System.Threading.Thread.Sleep(250))
             {
                 lock (gate)
                 {
-                    nextPage = nextSearch = nextWalk = DateTime.MinValue;
-                    Look l = ReadNow(hwnd);
-                    if (l.OpenId == id) return true;
-                    if (rows != null)
-                        foreach (Row r in rows)
-                            if (r.Id == id) try { r.Link.accDoDefaultAction(0); return true; } catch { }
-                    if (page != null && InCode(PathOf(url))) { if (!tab) tab = PressTab(page); }
-                    else if (page != null && list == null && !side) side = PressSidebar(page);
+                    if (GoTo(hwnd, false, going) != Tab.Moving)
+                    {
+                        nextSearch = nextWalk = DateTime.MinValue;
+                        Look l = ReadNow(hwnd);
+                        if (l.OpenId == id) return true;
+                        if (rows != null)
+                            foreach (Row r in rows)
+                                if (r.Id == id) try { r.Link.accDoDefaultAction(0); return true; } catch { }
+                        if (page != null && list == null && !side && !InCode(PathOf(url))) side = PressSidebar(page);
+                    }
                 }
                 if (DateTime.UtcNow > until) return false;
             }
         }
 
-        static bool PressTab(IAccessible at)
+        // Claude's window has two tabs, and only the one that's open holds its list: "Claude" for chats, "Code" for sessions.
+        // They are at the top of the sidebar.
+        public enum Tab { Here, Moving, Unknown }   // Unknown: no tabs to be seen
+        public class Going { public DateTime Next = DateTime.MinValue; public bool Side; }
+
+        public static Tab GoTo(IntPtr hwnd, bool code, Going going)
         {
-            int budget = 3000;
-            return Press(at, 0, ref budget, delegate (List<IAccessible> kids, int i)
+            lock (gate)
             {
-                return ChatList.Role(kids[i]) == ROLE_RADIO && (ChatList.Name(kids[i]) == "Claude" || ChatList.Name(kids[i]) == "Chat")
-                    && kids.Exists(delegate (IAccessible k) { return ChatList.Role(k) == ROLE_RADIO && ChatList.Name(k) == "Code"; });
-            });
+                nextPage = DateTime.MinValue;
+                ReadNow(hwnd);
+                if (page == null) return Tab.Unknown;
+                if (InCode(PathOf(url)) == code) return Tab.Here;
+                if (!Scanner.Due(going.Next, 2)) return Tab.Moving;   // pressed just now: it takes a moment
+                int budget = 3000;
+                bool on = false;
+                bool pressed = Press(page, 0, ref budget, delegate (List<IAccessible> kids, int i)
+                {
+                    if (!IsTab(kids[i], code) || !kids.Exists(delegate (IAccessible k) { return IsTab(k, !code); })) return false;
+                    on = (StateBits(kids[i]) & STATE_CHECKED) != 0;
+                    return true;
+                }, delegate { return !on; });
+                if (on) return Tab.Here;
+                if (!pressed)
+                {
+                    if (going.Side || !PressSidebar(page)) return going.Side ? Tab.Moving : Tab.Unknown;
+                    going.Side = true;
+                    return Tab.Moving;
+                }
+                going.Next = DateTime.UtcNow.AddSeconds(2);
+                return Tab.Moving;
+            }
+        }
+        static bool IsTab(IAccessible a, bool code)
+        {
+            if (ChatList.Role(a) != ROLE_RADIO) return false;
+            string n = ChatList.Name(a);
+            return code ? n == "Code" : n == "Claude" || n == "Chat";
         }
         static bool PressSidebar(IAccessible at)
         {
             int budget = 3000;
-            return Press(at, 0, ref budget, delegate (List<IAccessible> kids, int i) { return ChatList.Role(kids[i]) == ROLE_BUTTON && ChatList.Name(kids[i]) == "Show sidebar"; });
+            return Press(at, 0, ref budget, delegate (List<IAccessible> kids, int i) { return ChatList.Role(kids[i]) == ROLE_BUTTON && ChatList.Name(kids[i]) == "Show sidebar"; }, null);
         }
-        static bool Press(IAccessible at, int depth, ref int budget, Func<List<IAccessible>, int, bool> wanted)
+        static bool Press(IAccessible at, int depth, ref int budget, Func<List<IAccessible>, int, bool> wanted, Func<bool> really)
         {
             if (depth > 40) return false;
             List<IAccessible> kids = Scanner.Kids(at);
             for (int i = 0; i < kids.Count; i++)
             {
                 if (--budget < 0) return false;
-                if (wanted(kids, i)) { try { kids[i].accDoDefaultAction(0); return true; } catch { return false; } }
+                if (wanted(kids, i)) { if (really != null && !really()) return false; try { kids[i].accDoDefaultAction(0); return true; } catch { return false; } }
                 int role = ChatList.Role(kids[i]);
                 if (Skip(role) || role == ROLE_BUTTON || role == ROLE_LINK || role == ROLE_MAIN) continue;
-                if (Press(kids[i], depth + 1, ref budget, wanted)) return true;
+                if (Press(kids[i], depth + 1, ref budget, wanted, really)) return true;
             }
             return false;
         }
@@ -484,7 +517,7 @@ namespace TaskAlert
             {
                 try
                 {
-                    bool ok = ClaudeChatList.Open(h, id, 5);
+                    bool ok = ClaudeChatList.Open(h, id, 8);
                     Log.Write("open: " + (ok ? "opened " : "Claude's list doesn't show ") + Log.Name(title));
                     if (ok) return;
                     invoker.BeginInvoke((MethodInvoker)delegate { Popup(BalloonIcon(), "Can't find this chat in Claude's list",
