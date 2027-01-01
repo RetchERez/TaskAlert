@@ -1,19 +1,14 @@
 # Changelog
 
-## 1.3.0 - not released yet
-
-- An ordinary ChatGPT chat you have open gets its pet even if the sidebar doesn't show it
-- Claude Code sessions in a terminal get pets too, and clicking one brings its terminal window forward
-- Names are hidden while Chrome, Edge or a similar browser shares your screen or a window
-- New option Never Save Names: names stay in memory only
-- The pictures for deck keys are now encrypted, with the 1.3 plugin; older plugins keep working without it
-- GitHub now builds the release files and keeps a signed record, so you can check a download came from this source
-
-## 1.2.0 - December 31, 2026
+## 1.3.0 - December 31, 2026
 
 - Ordinary ChatGPT chats get pets too, also old ones you go on with: yellow while ChatGPT writes, green when it's done
-- Their status comes from the chat list in ChatGPT's window, so ChatGPT's sidebar has to be open; TaskAlert doesn't read the text of the chat
-- Click the pet of a chat to open it in ChatGPT
+- Their status comes from ChatGPT's window: the chat you have open, and the ones its sidebar shows; the text of the chat isn't read
+- Claude Code sessions in a terminal get pets, and clicking one brings its terminal window forward
+- Names are hidden while Chrome, Edge or a similar browser shares your screen or a window
+- New option Never Save Names: names stay in memory only, apart from the encrypted pictures for a deck
+- The pictures for deck keys are now encrypted, with the 1.3 plugin; older plugins keep working without it
+- GitHub now builds the release files and keeps a signed record, so you can check a download came from this source
 - The program's own file details now name the same license as LEGAL.md
 
 ## 1.1.1 - December 30, 2026
