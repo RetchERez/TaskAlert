@@ -28,6 +28,8 @@ const STEP_MS = 250;                         // every moving key shows its next 
 const DANCE = 8;                             //   dance or wave: 8 pictures in a loop, 2 seconds
 const PULSE = 13;                            //   pulse: 13 pictures, bright to dark, there and back, 6 seconds
 
+const AGAIN = 40;                            // a picture that stays is sent again every 10 seconds, in case the deck's app lost it
+
 const keys = new Map();
 let step = 0;
 
@@ -172,8 +174,8 @@ function draw() {
   for (const k of keys.values()) {
     if (!k.active) continue;
     const img = picture(map.get(spot(k)));
-    if (img === k.sent) continue;            // only send what changed
-    k.sent = img;
+    if (img === k.sent && step - k.at < AGAIN) continue;   // only send what changed, and now and then what didn't
+    k.sent = img; k.at = step;
     app.show(k, 'data:image/png;base64,' + img);
   }
 }
@@ -213,12 +215,14 @@ function unsealed(d) {
 }
 function askKey(sealedKey) {
   if (asking || Date.now() < askAfter || !LOCAL) return;
-  asking = true;
-  execFile(EXE, ['/deckkey', sealedKey], { timeout: 10000, windowsHide: true }, (e, out) => {
+  const answer = (e, out) => {
     asking = false;
     if (!e && /^[0-9a-f]{128}$/.test(out)) { keyFor = sealedKey; key = Buffer.from(out, 'hex'); load(); draw(); }
-    else { askAfter = Date.now() + 10000; console.error('TaskAlert gave no key for deck.json'); }
-  });
+    else { askAfter = Date.now() + 3000; console.error('TaskAlert gave no key for deck.json'); }
+  };
+  asking = true;
+  // Right after an update, a virus scanner can still hold TaskAlert.exe. Node then throws here instead of answering.
+  try { execFile(EXE, ['/deckkey', sealedKey], { timeout: 10000, windowsHide: true }, answer); } catch (e) { answer(e); }
 }
 function checked(d) {
   if (!d || typeof d !== 'object') return null;

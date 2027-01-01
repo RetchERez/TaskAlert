@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 - not released yet
+
+- Deck keys no longer get stuck after TaskAlert is updated or restarted. Install the new deck plugin to get this
+- Deck pictures that don't change are sent again every 10 seconds, so a key that went blank fills itself again
+
 ## 1.5.0 - December 31, 2026
 
 - Press your own keyboard shortcut in Settings... > General. It's blank until you do, and a shortcut picked in 1.4 is kept

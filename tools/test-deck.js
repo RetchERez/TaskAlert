@@ -86,7 +86,7 @@ server.listen(0, '127.0.0.1', async () => {
   const pics = [man.Icon, man.CategoryIcon, man.Actions[0].Icon, man.Actions[0].States[0].Image];
   check(has(man.CodePath || man.CodePathWin) && pics.every(f => which === 'streamdeck' ? has(f + '.png') && has(f + '@2x.png') : has(f)), 'the manifest names files that exist');
   const action = man.Actions[0];
-  check(man.Name === 'TaskAlert' && action.Name === 'Task' && man.Version === (which === 'streamdeck' ? '1.5.0.0' : '1.5.0'), 'the manifest has the right names and version');
+  check(man.Name === 'TaskAlert' && action.Name === 'Task' && man.Version === (which === 'streamdeck' ? '1.5.1.0' : '1.5.1'), 'the manifest has the right names and version');
   check(/Claude sessions and ChatGPT tasks/.test(man.Description) && man.Description.endsWith('Unofficial, not affiliated with Anthropic or OpenAI.'), 'the description says what it shows and that it is unofficial');
   check(action.UUID === (U ? ACT : 'com.retch.taskalert.session') && (U ? man.UUID === 'com.ulanzi.ulanzistudio.taskalert' : which !== 'streamdeck' || man.UUID === 'com.retch.taskalert'), 'the ids match');
   // Added out of order: the keys must still fill left to right, top to bottom.
@@ -181,6 +181,17 @@ server.listen(0, '127.0.0.1', async () => {
   fs.copyFileSync(path.join(root, 'dist', 'TaskAlert.exe'), path.join(programs, 'TaskAlert.exe'));
   for (let i = 0; i < 300 && last('0_0') !== 'sealed'; i++) await sleep(50);
   check(last('0_0') === 'sealed', 'with the key from TaskAlert, the pets show');
+  // TaskAlert was updated: a new key, while another program (a virus scanner, say) still holds the new TaskAlert.exe.
+  const exe = path.join(programs, 'TaskAlert.exe'), again = wrap({ running: true, pid: process.pid, state: 'working', pets: [some('updated')] });
+  const scanner = spawn('powershell', ['-NoProfile', '-Command', `$f = [IO.File]::Open('${exe.replace(/'/g, "''")}', 'Open', 'Read', 'None'); 'held'; Start-Sleep 60`], { stdio: ['ignore', 'pipe', 'ignore'] });
+  await new Promise(r => scanner.stdout.once('data', r));
+  fs.writeFileSync(path.join(dir, 'deck.json'), again); await sleep(2500);
+  check(last('0_0') !== 'updated', 'no key while TaskAlert.exe is held'); scanner.kill();
+  for (let i = 0; i < 240 && last('0_0') !== 'updated'; i++) await sleep(50);
+  check(last('0_0') === 'updated', 'and the pets are back by themselves once it is free');
+  // A picture that stays is sent again, in case the deck's app lost it, but not often.
+  got = []; await sleep(10600); const same = shows('0_0');
+  check(same.length >= 1 && same.length <= 2 && same.every(x => x === 'updated'), 'a picture that stays comes again about every 10 seconds: ' + same.length);
   const s1 = JSON.parse(whole), b1 = Buffer.from(s1.sealed, 'base64'); b1[40] ^= 1;
   fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify({ ...s1, sealed: b1.toString('base64') })); await sleep(600); await until(() => last('0_0') === pic('off'));
   check(!exited && last('0_0') === pic('off'), 'a changed file is refused');
