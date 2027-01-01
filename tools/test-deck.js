@@ -132,7 +132,25 @@ server.listen(0, '127.0.0.1', async () => {
     pageFile('one', ids(['0_0', '1_0', '2_0'])); pageFile('two', { '2_0': 'id0_1' });
     const moved = () => got.filter(m => m.cmd === 'state' && m.actionid === 'id0_1' && m.key === '2_0').map(m => nameOf(m.param.statelist[0].data.slice(22))).pop();
     await until(() => moved() === 'p1');
-    check(moved() === 'p1', 'a key dragged to another page shows the first pet there, got ' + moved());
+    check(moved() === 'p1', 'a spare key dragged to another page shows the first pet there, got ' + moved());
+    // And one that shows a pet: it's still that pet on the other page, not the first one.
+    got = []; say({ cmd: 'add', uuid: ACT, key: '4_0', actionid: 'id1_0', param: {} });
+    pageFile('one', ids(['0_0', '2_0'])); pageFile('two', { '2_0': 'id0_1', '4_0': 'id1_0' });
+    const pet = (key, i) => got.filter(m => m.cmd === 'state' && m.actionid === i && m.key === key).map(m => nameOf(m.param.statelist[0].data.slice(22)));
+    await until(() => pet('4_0', 'id1_0').length); await sleep(1300);
+    check(pet('4_0', 'id1_0').length > 0 && pet('4_0', 'id1_0').every(x => x === 'p2'), 'a dragged pet stays the same pet, got ' + pet('4_0', 'id1_0'));
+    hit('0_0'); await opened(); say({ cmd: 'run', uuid: ACT, key: '4_0', actionid: 'id1_0', param: {} });
+    check(await opened() === 'T p2', 'and pressing it opens that one');
+    // To the very same place on another page: only the page file tells.
+    got = []; pageFile('one', ({ '0_0': 'id0_0', '2_0': 'id2_0', '4_0': 'id1_0' })); pageFile('two', { '2_0': 'id0_1' });
+    say({ cmd: 'add', uuid: ACT, key: '4_0', actionid: 'id1_0', param: {} }); await sleep(1300);
+    check(pet('4_0', 'id1_0').every(x => x === 'p2'), 'and also in the same place on a third page');
+    deck({ pets: [some('p1'), some('n1'), some('n2')] }); await until(() => pet('4_0', 'id1_0').pop() === 'n2');
+    check(pet('4_0', 'id1_0').pop() === 'n2', 'once its chat is gone, the key shares in the others again');
+    deck({ running: false }); await sleep(600); deck({ pets: [some('p1'), some('n1'), some('p2')] }); await until(() => pet('4_0', 'id1_0').pop() === 'p2');
+    check(pet('4_0', 'id1_0').pop() === 'p2', 'and it has its own chat again when that is back');
+    say({ cmd: 'add', uuid: ACT, key: '1_0', actionid: 'id1_0', param: {} }); pageFile('one', ids(['0_0', '1_0', '2_0'])); await sleep(600);
+    await until(() => last('1_0') === 'p2');
     await sleep(1300); got = []; deck({ pets: [some('w1'), some('w2')] }); await until(() => moved() === 'w1'); await sleep(300);
     check(moved() === 'w1' && !shows('3_1').length && !shows('0_1').length, 'nothing is sent to the places it was before');
     check(last('1_0') === 'w2', 'and the first page still shows all the pets');

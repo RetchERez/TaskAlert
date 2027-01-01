@@ -32,6 +32,8 @@ const PULSE = 13;                            //   pulse: 13 pictures, bright to 
 const AGAIN = 40;                            // a picture that stays is sent again every 10 seconds, in case the deck's app lost it
 
 const keys = new Map();
+const before = new Map();                    // a key's own id -> where it was and what it showed, only in memory
+const own = k => k.ids.actionid || k.ids.context;
 let step = 0, soon;
 
 // ---- A small WebSocket client (the Node 20 some decks use has none built in) ----
@@ -90,7 +92,10 @@ function read() {
 // Each key is kept as { device, col, row, active, sent, ids }, whichever app it came from.
 function addKey(id, k) {
   if (!keys.has(id) && keys.size >= 200) return null;
-  keys.set(id, k = { active: true, sent: '', page: '', ...k });
+  keys.set(id, k = { active: true, sent: '', page: '', pin: '', ...k });
+  // A key that was dragged keeps the pet it showed.
+  const b = before.get(own(k));
+  if (b) { k.page = b.page; k.pin = b.at !== `${k.col}|${k.row}` ? b.pin || b.shown : b.pin; }
   return k;
 }
 const ulanzi = {
@@ -141,7 +146,11 @@ function findPages() {
           if (a && typeof a.Action === 'string' && a.Action.startsWith(MAIN + '.')) found.set(`${at} ${a.ActionID}`, page);
     } catch (e) { return; }                  // being written right now: next time
   }
-  for (const k of keys.values()) k.page = found.get(`${k.ids.key} ${k.ids.actionid}`) || '';
+  for (const k of keys.values()) {
+    const page = found.get(`${k.ids.key} ${k.ids.actionid}`) || '', b = before.get(own(k));
+    if (b && b.page && page && page !== b.page && !k.pin) k.pin = b.shown;   // dragged to the same place on another page
+    k.page = page;
+  }
 }
 const streamDeck = {
   hello: () => send({ event: ARGS.registerEvent, uuid: ARGS.pluginUUID }),
@@ -168,21 +177,29 @@ const RANK = Object.assign(Object.create(null), { needs: 0, working: 1, done: 2 
 // key position -> what it shows. Keys fill left to right, top to bottom, in the order TaskAlert lists the
 // pets (Claude's, then ChatGPT's); with two decks, each one shows them all.
 function layout() {
-  const map = new Map(), byDevice = new Map();
+  const map = new Map(), byDevice = new Map(), pins = new Map();
   for (const k of [...keys.values()].sort((a, b) => a.row - b.row || a.col - b.col)) {
     const page = `${k.device}|${k.page}`;      // every page with TaskAlert keys shows all the pets by itself
     if (!byDevice.has(page)) byDevice.set(page, new Set());
     byDevice.get(page).add(spot(k));
+    if (k.pin) pins.set(spot(k), k.pin);
   }
-  for (const s of byDevice.values()) fill([...s], map);
+  for (const s of byDevice.values()) fill([...s], map, pins);
   return map;
 }
-function fill(spots, map) {
+function fill(spots, map, pins) {
   if (!data || !data.running || gone) return void map.set(spots[0], { still: OFF, start: true });
   let pets = data.pets;
   if (!pets.length && data.state === 'off') return void map.set(spots[0], { still: CLOSED });
+  // Dragged keys first: each keeps its own pet while that's there. The other keys share the rest.
+  pets = [...pets];
+  spots = spots.filter(s => {
+    const i = pins.has(s) ? pets.findIndex(p => p.title === pins.get(s)) : -1;
+    if (i >= 0) map.set(s, { pet: pets.splice(i, 1)[0] });
+    return i < 0;
+  });
   // More pets than keys: red first, then yellow, then the finished ones (sort keeps the order within a color).
-  if (pets.length > spots.length) pets = [...pets].sort((a, b) => RANK[a.color] - RANK[b.color]);
+  if (pets.length > spots.length) pets.sort((a, b) => RANK[a.color] - RANK[b.color]);
   spots.forEach((s, i) => { if (pets[i]) map.set(s, { pet: pets[i] }); });
 }
 function picture(x) {
@@ -199,7 +216,10 @@ function draw() {
   const map = layout();
   for (const k of keys.values()) {
     if (!k.active) continue;
-    const img = picture(map.get(spot(k)));
+    const x = map.get(spot(k)), img = picture(x);
+    if (before.size >= 500 && !before.has(own(k))) before.clear();
+    // While TaskAlert is closed there are no pets: keep what the key showed until then.
+    if (data && data.running && !gone) before.set(own(k), { at: `${k.col}|${k.row}`, page: k.page, pin: k.pin, shown: x && x.pet ? x.pet.title : '' });
     if (img === k.sent && step - k.at < AGAIN) continue;   // only send what changed, and now and then what didn't
     k.sent = img; k.at = step;
     app.show(k, 'data:image/png;base64,' + img);

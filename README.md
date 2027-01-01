@@ -295,7 +295,7 @@ If you have a deck with picture keys, your pets can live there too, with the sam
 How it works on the deck:
 
 - Keys fill up from the top left, and spare keys stay dark
-- Use more than one page if you like. Each page shows all your pets
+- Use more than one page if you like. Each page shows all your pets, and a key you drag keeps its pet while that chat is there
 - Press a key to open that session or task
 - With more pets than keys, the red and yellow ones go first
 
