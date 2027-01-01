@@ -458,6 +458,16 @@ namespace TaskAlert
                 Header("Claude");
                 Box("Keep Up While Claude Is Minimized", s.ReadSessionLogs, delegate (bool on) { app.settings.ReadSessionLogs = on; }, true);
                 Note("Uses Claude Code's own logs to see when a session starts, stops or asks you a question.", 22);
+                Header("Keyboard Shortcut");
+                Label about = new Label();
+                EventHandler say = delegate
+                {
+                    about.Text = app.shortcut != null && app.shortcut.Taken ? "Another program already uses this one. Please pick a different one." : "Works from any program, and opens the one that has waited longest.";
+                };
+                Choice("Open the Next One That Needs You:", Pick(KeyShortcut.Labels, Array.IndexOf(KeyShortcut.Names, s.Shortcut),
+                    delegate (int i) { app.settings.Shortcut = KeyShortcut.Names[i]; app.SaveSettings(); say(null, null); }));
+                about.AutoSize = true; about.ForeColor = SystemColors.GrayText; about.Margin = new Padding(Px(4), 0, 0, Px(6));
+                say(null, null); col.Controls.Add(about);
                 Header("Help");
                 Buttons(new string[] { "Troubleshooting Scan...", "Open Settings File" }, new EventHandler[] {
                     delegate { app.RunDiagnostic(); },

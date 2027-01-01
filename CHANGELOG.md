@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 - not released yet
+
+- New keyboard shortcut for Open the Next One That Needs You, off until you pick one in Settings... > General
+
 ## 1.3.0 - December 31, 2026
 
 - Ordinary ChatGPT chats get pets too, also old ones you go on with: yellow while ChatGPT writes, green when it's done

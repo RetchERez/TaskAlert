@@ -70,6 +70,7 @@ namespace TaskAlert
         public bool PrivateMode = false;         // "Session 1" instead of names on the pets, pop-ups, voice, menu and deck
         public bool HideWhileSharing = true;     // like private mode, while a browser shares the screen
         public bool SaveNames = true;            // off: pets, and which ones are muted or kept, are forgotten when TaskAlert closes
+        public string Shortcut = "off";          // opens the next one that needs you; one of KeyShortcut.Names
         public int LogDays = 7;                  // the log turns itself off, and is deleted, this many days after it was turned on; 0 = never
         public string LogSince = "";             // the day it was turned on
         public string ClaudeVersion = "";        // the Claude app version last seen, to notice updates
@@ -271,6 +272,7 @@ namespace TaskAlert
                         case "showterminal": s.ShowTerminal = on; break;
                         case "hidewhilesharing": s.HideWhileSharing = on; break;
                         case "savenames": s.SaveNames = on; break;
+                        case "shortcut": s.Shortcut = OneOf(v.Replace(" ", ""), KeyShortcut.Names); break;
                         case "showchatgpt": s.ShowChatGpt = on; break;
                         case "mainpet": s.MainPet = on; break;
                         case "workingmotion": s.WorkingMotion = OneOf(v, "dance", "pulse", "still"); break;
@@ -352,6 +354,7 @@ namespace TaskAlert
                 sb.AppendLine("ShowTerminal=" + (ShowTerminal ? "1" : "0"));
                 sb.AppendLine("HideWhileSharing=" + (HideWhileSharing ? "1" : "0"));
                 sb.AppendLine("SaveNames=" + (SaveNames ? "1" : "0"));
+                sb.AppendLine("Shortcut=" + Shortcut);
                 sb.AppendLine("ShowChatGpt=" + (ShowChatGpt ? "1" : "0"));
                 sb.AppendLine("MainPet=" + (MainPet ? "1" : "0"));
                 sb.AppendLine("WorkingMotion=" + WorkingMotion);

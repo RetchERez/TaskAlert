@@ -609,6 +609,23 @@ namespace TaskAlert
             }
             Set2(typeof(ChatList), "window", IntPtr.Zero);
 
+            // The keyboard shortcut
+            Check(Options.Shortcut == "off" && ((KeyShortcut)Get(app, "shortcut")).Handle == IntPtr.Zero, "no shortcut unless you pick one");
+            int hits = 0; KeyShortcut first = new KeyShortcut(delegate { hits++; }), second = new KeyShortcut(delegate { });
+            string free = KeyShortcut.Names.Skip(1).FirstOrDefault(x => { first.Set(x); return !first.Taken; });
+            if (free == null) Console.WriteLine("every shortcut is in use here; not tested");
+            else
+            {
+                Check(first.Handle != IntPtr.Zero, "registered: " + free);
+                second.Set(free); Check(second.Taken && second.Handle == IntPtr.Zero, "one that's in use is noticed");
+                Message hot = Message.Create(first.Handle, 0x0312, (IntPtr)1, IntPtr.Zero);
+                typeof(KeyShortcut).GetMethod("WndProc", Any).Invoke(first, new object[] { hot }); Check(hits == 1, "pressing it does its job");
+                first.Set("off"); second.Set("off"); second.Set(free); Check(!second.Taken, "free again once it's off"); second.Set("off");
+            }
+            Options.Shortcut = "ctrl+shift+f9"; Options.Save(); Check(Settings.Load().Shortcut == "ctrl+shift+f9", "the shortcut is saved");
+            File.WriteAllText(Settings.FilePath, File.ReadAllText(Settings.FilePath).Replace("ctrl+shift+f9", "win+l")); Check(Settings.Load().Shortcut == "off", "an unknown one is off");
+            Options.Shortcut = "off"; Options.Save();
+
             // The open chat: its name at the top, and the message box
             Part head = new Part(AccessibleRole.ButtonMenu, "Trip"), stop = new Part(AccessibleRole.PushButton, "Stop"), row = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Add files and more"), new Part(AccessibleRole.PushButton, "Dictate"));
             Part inTalk = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.StaticText, "Stop"), new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Copy message")), new Part(AccessibleRole.ButtonMenu, "More actions"));

@@ -33,9 +33,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("TaskAlert")]
 [assembly: AssemblyDescription("Tray pets for Claude sessions and ChatGPT tasks. Unofficial; not made or endorsed by Anthropic or OpenAI.")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Retch, all rights reserved. Claude is a trademark of Anthropic, PBC. ChatGPT is a trademark of OpenAI.")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
-[assembly: AssemblyInformationalVersion("1.3.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyInformationalVersion("1.4.0")]
 // The Windows functions this app calls only ever come from the Windows folder, not from the folder the exe is in. (Windows
 // and .NET load more by themselves, so unpack a download into a new folder.)
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -44,7 +44,7 @@ namespace TaskAlert
 {
     static class Program
     {
-        public const string Version = "1.3.0";
+        public const string Version = "1.4.0";
         public const string QuitEventName = "Local\\TaskAlertQuit";
         public const string HelloEventName = "Local\\TaskAlertHello";
         public const string MutexName = "Local\\TaskAlertDesktopTray";
@@ -497,6 +497,7 @@ namespace TaskAlert
         [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint with, uint key);   // the shortcut you pick
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("oleacc.dll")] public static extern int AccessibleObjectFromWindow(IntPtr hWnd, uint id, ref Guid iid,
             [MarshalAs(UnmanagedType.IUnknown)] out object acc);

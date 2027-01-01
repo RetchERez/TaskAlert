@@ -71,6 +71,7 @@ namespace TaskAlert
             tray.BalloonTipClicked += delegate { OpenPopup(tray); };
             tray.Visible = true;
             LoadPets();
+            ApplyShortcut();
             SystemEvents.SessionSwitch += OnSessionSwitch;
             SystemEvents.SessionEnding += OnSessionEnding;
             try { File.Delete(DeckFile); } catch { }   // left by a crash: it can hold pictures with names
@@ -546,6 +547,7 @@ namespace TaskAlert
                     ApplyPrivacy();
                     timer.Interval = settings.ScanIntervalMs;
                     if (IconKey() != iconKey) BuildIcons();
+                    ApplyShortcut();
                 }
             }
             if (settings.ShowClaude && ++versionTick % 30 == 1) CheckClaudeVersion();   // about once a minute
@@ -1514,6 +1516,7 @@ namespace TaskAlert
             if (quitting) return;
             quitting = true;
             timer.Stop();
+            if (shortcut != null) shortcut.Set("off");
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             SystemEvents.SessionEnding -= OnSessionEnding;
             if (anim != null) anim.Stop();
@@ -1572,7 +1575,7 @@ namespace TaskAlert
             Popup(tray, title, text, false, null);
         }
 
-        void SaveSettings() { settings.Save(); settingsStamp = SettingsStamp(); if (IconKey() != iconKey) BuildIcons(); }
+        void SaveSettings() { settings.Save(); settingsStamp = SettingsStamp(); if (IconKey() != iconKey) BuildIcons(); ApplyShortcut(); }
         // Everything saved that names a session: the log, the pet list, the deck's file, the muted and kept lists.
         void ClearSavedData()
         {

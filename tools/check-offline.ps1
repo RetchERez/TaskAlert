@@ -12,10 +12,11 @@ $network = 'System.Net', 'System.ServiceModel', 'System.Runtime.Remoting', 'Syst
     'TcpClient', 'UdpClient', 'ws2_32', 'wininet', 'winhttp', 'urlmon', 'XMLHTTP', 'WinHttpRequest', 'InternetExplorer', 'ManagementScope', 'ConnectionOptions',
     'http://', 'https://', 'ftp://', 'powershell', 'bitsadmin', 'certutil', 'curl'
 
-# The only Windows functions it may call: find Claude's window and read it, show it, and draw the pets.
+# The only Windows functions it may call: find Claude's window and read it, show it, draw the pets, and have one shortcut.
 $allowedCalls = 'GetCurrentPackageFullName', 'Shell_NotifyIcon', 'Shell_NotifyIconGetRect', 'mouse_event', 'EnumWindows', 'GetWindowThreadProcessId',
     'GetClassName', 'GetWindowText', 'IsWindowVisible', 'IsIconic', 'GetForegroundWindow', 'GetWindowRect', 'DestroyIcon', 'SetProcessDPIAware',
-    'OpenProcess', 'CloseHandle', 'QueryFullProcessImageName', 'SetForegroundWindow', 'ShowWindow', 'AccessibleObjectFromWindow', 'AccessibleChildren'
+    'OpenProcess', 'CloseHandle', 'QueryFullProcessImageName', 'SetForegroundWindow', 'ShowWindow', 'AccessibleObjectFromWindow', 'AccessibleChildren',
+    'RegisterHotKey'   # asks Windows to say when the one shortcut you picked is pressed; it can't read other keys
 $hidden = '^System\.(Reflection\.(Assembly|Module|Emit|AssemblyName)\b|Activator\.(?!CreateInstance$)|Type\.(GetType$|GetTypeFromCLSID)|AppDomain\.(Load|ExecuteAssembly|CreateInstance)|CodeDom\.|Runtime\.InteropServices\.Marshal\.(GetDelegateForFunctionPointer|BindToMoniker|GetActiveObject)|Media\.SoundPlayer\.set_SoundLocation|Xml\.)'
 $spying = 'Clipboard', 'CopyFromScreen', 'NetworkInterface', 'MachineGuid', 'MachineName', 'SerialNumber', 'ManagementObjectSearcher', 'SecurityCenter', 'Win32_(?!Process\b)\w+'
 
