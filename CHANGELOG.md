@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 - January 1, 2027
+
+- Ordinary Claude chats get pets too: yellow while Claude answers, green when it's done. That's any chat in Claude's list of recent ones, and clicking its pet opens it
+- On the Code tab, Claude doesn't say how its chats are doing. A chat that was busy then gets a black pet until the Chat tab is open again
+- A new ChatGPT chat gets its pet before it has a name, also when ChatGPT's sidebar is closed
+
 ## 1.5.2 - December 31, 2026
 
 - New **Set Up My Deck** button in Settings... > General. It puts the plugin for a Ulanzi deck or a Stream Dock in place, with nothing to download or unzip. For a Stream Deck it tells you which file to double-click

@@ -12,14 +12,14 @@ From version 1.3 on, GitHub builds the files from the source here and keeps a si
 
 ## What it can do
 
-- Read the names of buttons, links and sessions in Claude's window, through the accessibility interface Windows has for screen readers
+- Read the names of buttons, links, sessions and chats in Claude's window, and the addresses of the page and its links to tell chats apart, through the accessibility interface Windows has for screen readers
 - Read Claude Code's logs in `%USERPROFILE%\.claude\projects`
 - Read the status of running Claude Code sessions, from the `.json` files in `%USERPROFILE%\.claude\sessions`. The `.key` files beside them are never opened
 - Look up which window a terminal session is in, and bring it forward when you ask for it
 - Read the names of browser windows, to hide names while one is sharing your screen
 - Read Codex's logs in `%USERPROFILE%\.codex\sessions`, the task names in `session_index.jsonl`, and one entry of the database `.codex-global-state.sqlite` that says which task is open
 - Read the names and status in the chat list of ChatGPT's window, the name of the open chat and the names of its buttons, through the same interface
-- Open a session in Claude, by clicking it in Claude's list, a chat in ChatGPT, by clicking it in ChatGPT's list (if it isn't shown, under "Show more" or in a closed folder), or a task in ChatGPT, through the `codex://` link ChatGPT registers with Windows. Only when you ask for it
+- Open a session or chat in Claude, by clicking it in Claude's list (for a chat, after going to the Chat tab and opening the sidebar if need be), a chat in ChatGPT, by clicking it in ChatGPT's list (if it isn't shown, under "Show more" or in a closed folder), or a task in ChatGPT, through the `codex://` link ChatGPT registers with Windows. Only when you ask for it
 - Ask Windows to say when one keyboard shortcut is pressed, if you set one. Windows tells it about that combination only, never about other keys. The box where you set it sees keys only while you're in it
 - Write its own files in `%LOCALAPPDATA%\TaskAlert`, and its startup, Start menu and uninstall entries for your Windows user
 - Start itself, Notepad, Explorer and Windows' taskbar settings, and Windows' command prompt to finish uninstalling

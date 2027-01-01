@@ -270,6 +270,8 @@ namespace TaskAlert
             Links();
             Chats();
             ChatWindow();
+            ClaudeChatPets();
+            ClaudeChatWindow();
             TerminalFiles();
             TerminalPets();
             Names();
@@ -511,14 +513,103 @@ namespace TaskAlert
             Fresh();
         }
 
+        // ---- Ordinary Claude chats ----
+        static string Num(int n) { return "0a1b2c3d-0000-4000-8000-" + n.ToString("000000000000"); }
+        static ClaudeChats cchats; static DateTime cclock;
+        // "1:Trip=working"; list null: the Code tab. open: "1:Trip=idle" or null
+        static void CLook(bool front, double seconds, string open, params string[] list)
+        {
+            cclock = cclock.AddSeconds(seconds);
+            Func<string, ClaudeChat> chat = delegate (string x) { string[] a = x.Split(':'), b = a[1].Split('='); return new ClaudeChat { Id = Num(int.Parse(a[0])), Title = b[0], State = b[1] }; };
+            ClaudeChatList.Look l = new ClaudeChatList.Look(); if (list != null) l.Rows = list.Select(chat).ToList();
+            if (open != null) { l.Open = chat(open); l.OpenId = l.Open.Id; }
+            Dictionary<string, string> have = Pets().Where(p => ClaudeChats.IsId((string)Get(p, "Id"))).ToDictionary(p => (string)Get(p, "Id"), p => (string)Get(p, "Title"));
+            Call(app, "ApplyClaudeChats", true, front, l.OpenId == null ? null : ClaudeChats.Prefix + l.OpenId, cchats.Update(l, false, have, cclock)); Call(app, "ShowOverall");
+        }
+        static void ClaudeChatPets()
+        {
+            Fresh(); cchats = new ClaudeChats(); cclock = DateTime.UtcNow;
+            CLook(false, 0, null, "1:Trip=idle", "2:Soup=idle"); Check(States() == "", "Claude chats that do nothing get no pet: " + States());
+            CLook(false, 2, null, "1:Trip=working", "2:Soup=idle"); Check(States() == "Trip=working" && Tip("Trip") == "Trip: Claude working" && MainTip().Contains("1 working"), "one that runs does: " + States());
+            CLook(false, 2, null, "1:Rome=working", "2:Trip=working"); Check(States() == "Rome=working Trip=working", "by number, whatever the name: " + States());
+            CLook(false, 2, null, "1:Rome=idle", "2:Trip=working"); Check(States() == "Rome=working Trip=working", "not at once: " + States());
+            CLook(false, 2, null, "1:Rome=idle", "2:Trip=needs"); Check(States() == "Rome=idle* Trip=needs", "one is done, one asks: " + States());
+            CLook(true, 2, "1:Rome=idle", "1:Rome=idle", "2:Trip=working"); Check(States() == "Rome=idle Trip=working", "looked at: " + States());
+            Check(Menu().Contains("Trip") && ((System.Collections.IEnumerable)Deck()["pets"]).Cast<object>().Count() == 2, "in the menu and on the deck");
+            // The Code tab
+            CLook(true, 20, null, null); Check(States() == "Rome=idle Trip=working", "the Code tab, just now: " + States());
+            CLook(true, 20, null, null); Check(States() == "Rome=idle Trip=off" && Shown("Trip") && Tip("Trip").Contains("Chat tab") && Menu().Contains("Trip"), "nobody can tell any more: " + States() + " " + Tip("Trip"));
+            Claude("Robot", "working"); Check(States() == "Rome=idle Trip=off Robot=working", "sessions beside them: " + States());
+            CLook(false, 20, null, "1:Rome=idle", "2:Trip=working"); Check(States().Contains("Trip=working"), "seen again, still at it: " + States());
+            CLook(false, 40, null, null); CLook(false, 5, null, "2:Trip=idle"); CLook(false, 2, null, "2:Trip=idle"); Check(States().Contains("Trip=idle*"), "seen again, done meanwhile: " + States());
+            CLook(false, 2, null, "2:Trip=working"); for (int i = 0; i < 4; i++) CLook(false, 1900, null, null); Check(!States().Contains("Trip") && States().Contains("Rome=idle"), "after half an hour its pet goes, a green one stays: " + States());
+            // Closed, muted, saved
+            CLook(false, 2, null, "3:Oslo=working"); Close("Oslo"); CLook(false, 2, null, "3:Oslo=working"); Check(!States().Contains("Oslo"), "closed stays closed: " + States());
+            CLook(false, 2, null, "3:Oslo=needs"); Check(States().Contains("Oslo=needs"), "back with news: " + States());
+            Set(app, "claudeAsks", true); CLook(false, 2, "4:Bern=working", "4:Bern=working", "5:Kyiv=working"); Check(States().Contains("Bern=needs") && States().Contains("Kyiv=working"), "an Allow button belongs to the open one: " + States()); Set(app, "claudeAsks", false);
+            Call(app, "SavePets"); Check(Settings.Unseal(File.ReadAllText(Path.Combine(dir, "pets.txt"))).Contains("ClaudeChat:" + ClaudeChats.Prefix + Num(1) + " Rome"), "saved with its number");
+            Start(); Options.GreenAfterSeconds = 0; cchats = new ClaudeChats(); CLook(false, 2, null, "1:Rome=idle", "5:Kyiv=working"); Check(States().Contains("Rome=idle") && States().Contains("Kyiv=working"), "TaskAlert started again: " + States());
+            Call(app, "ApplyClaudeChats", false, false, null, new List<ClaudeChat>()); Check(Pets().All(p => !((NotifyIcon)Get(p, "Icon")).Visible), "Claude closed: " + States());
+            Options.PrivateMode = true; Call(app, "ApplyPrivacy"); CLook(false, 2, null, "5:Kyiv=working"); Check(!Tip("Kyiv").Contains("Kyiv"), "private mode: " + Tip("Kyiv")); Options.PrivateMode = false; Call(app, "ApplyPrivacy");
+            foreach (string bad in new string[] { null, "", "claude-chat-", "claude-chat-x", Id(1), "chat-0123456789abcdef01234567" }) Check(!ClaudeChats.IsId(bad), "no number of a Claude chat: " + bad);
+            string at = "https://claude.ai/chat/"; Check(ClaudeChatList.IdIn(at + Num(1)) == Num(1) && ClaudeChatList.IdIn(at + Num(1) + "?a=b") == Num(1), "the number in an address");
+            foreach (string bad in new string[] { null, "", at, at + "x", at + Num(1) + "0", "https://claude.ai/new", "https://example.com/chat/" + Num(1), "x" + at + Num(1) }) Check(ClaudeChatList.IdIn(bad) == null, "no chat: " + bad);
+            foreach (string s in new string[] { "Trip Running=working", "Trip Running Includes an artifact=working", "Trip Includes an artifact=idle", "Trip=idle", "Trip Awaiting input=needs", "Trip Runningx=idle", "Soup Running=idle" }) Check(ClaudeChatList.StateOf(s.Split('=')[0], "Trip") == s.Split('=')[1], "a row: " + s);
+            Check(ClaudeChatList.StateOf("Running Running", "Running") == "working" && ClaudeChatList.StateOf("Running", "Running") == "idle", "a chat called Running");
+        }
+
+        static Part CRow(int n, string name, string after)
+        {
+            return new Part(AccessibleRole.ListItem, null, new Part(AccessibleRole.Link, name + after) { V = "https://claude.ai/chat/" + Num(n) }, new Part(AccessibleRole.ButtonMenu, "More options for " + name));
+        }
+        static void ClaudeChatWindow()
+        {
+            Part rows = new Part(AccessibleRole.List, null, CRow(1, "Trip", " Running Includes an artifact"), CRow(2, "Soup", ""), new Part(AccessibleRole.ListItem, null, new Part(AccessibleRole.Link, "View all") { V = "https://claude.ai/chats" }));
+            Part none = new Part(AccessibleRole.Grouping, "Navigation"), nav = new Part(AccessibleRole.Grouping, "Navigation", new Part(AccessibleRole.Link, "New") { V = "https://claude.ai/new" }, rows);
+            Part send = new Part(AccessibleRole.PushButton, "Send message") { S = AccessibleStates.Unavailable }, bar = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.Grouping, null, send)), field = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.Text, null), bar);
+            // In the chat: a link to another chat with the same kind of button beside it, and a list called like the sidebar
+            Part talk = new Part(AccessibleRole.Grouping, "Navigation", CRow(9, "Trap", " Running"), new Part(AccessibleRole.StaticText, "Stop response"));
+            Part main = new Part(AccessibleRole.Pane, "Main", talk, field), radios = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.RadioButton, "Claude"), new Part(AccessibleRole.RadioButton, "Code"));
+            Part side = new Part(AccessibleRole.Grouping, null, none, nav), page = new Part(AccessibleRole.Document, "Soup - Claude", new Part(AccessibleRole.Grouping, null, radios), side, main) { V = "https://claude.ai/chat/" + Num(2) };
+            using (Form f = new Form())
+            {
+                Page p = new Page(); p.Root = new Part(AccessibleRole.Window, null, new Part(AccessibleRole.Document, "Claude", page) { V = "file:///x" }); p.Size = new System.Drawing.Size(300, 300);
+                f.Controls.Add(p); f.Show(); IntPtr h = p.Handle; Application.DoEvents();
+                Func<bool, string> see = delegate (bool fresh)
+                {
+                    if (fresh) ClaudeChatList.Forget();
+                    ClaudeChatList.Look l = ClaudeChatList.Read(h);
+                    return (l.Rows == null ? "no list" : string.Join("|", l.Rows.Select(c => c.Title + "=" + c.State).ToArray())) + " open " + (l.Open == null ? "none" : l.Open.Title + "=" + l.Open.State);
+                };
+                ClaudeChatList.Forget(); string s = see(false); Check(s == "Trip=working|Soup=idle open Soup=idle", "Claude's list, and nothing from the chat: " + s);
+                rows.In[0].In[0].N = "Trip Includes an artifact"; rows.In[1].In[0].N = "Soup Running"; s = see(false); Check(s == "Trip=idle|Soup=working open Soup=working", "one ends, one starts: " + s);
+                rows.In.Insert(0, CRow(3, "Oslo", " Running")); page.V = "https://claude.ai/chat/" + Num(3); page.N = "Oslo - Claude"; s = see(false); Check(s.StartsWith("Oslo=working|") && s.EndsWith("open Oslo=working"), "a new chat, at once: " + s);
+                clicked = null; Check(ClaudeChatList.Open(h, Num(1), 0) && clicked == "Trip Includes an artifact", "opened by clicking its row: " + clicked);
+                clicked = null; Check(!ClaudeChatList.Open(h, Num(9), 0) && clicked == null, "a link in a chat is never clicked: " + clicked);
+                clicked = null; Check(ClaudeChatList.Open(h, Num(3), 0) && clicked == null, "it's on the screen already");
+                // The sidebar closed
+                side.In.Clear(); s = see(true); Check(s == "no list open Oslo=idle", "the sidebar is closed: " + s);
+                send.S = AccessibleStates.Default; s = see(false); Check(s == "no list open none", "with a draft in the box nobody can tell: " + s);
+                bar.In[0].In[0] = new Part(AccessibleRole.PushButton, "Stop response"); s = see(false); Check(s == "no list open Oslo=working", "a Stop button: " + s);
+                bar.In.Add(new Part(AccessibleRole.Grouping, null, bar.In[0].In[0])); bar.In.RemoveAt(0); s = see(false); Check(s == "no list open Oslo=working", "in another place: " + s);
+                bar.In.Clear(); s = see(false); Check(s == "no list open Oslo=idle", "gone: " + s);
+                // The Code tab, and back to the chat through its tab
+                side.In.Add(nav); page.V = "https://claude.ai/epitaxy/x"; s = see(true); Check(s == "no list open none", "the Code tab: " + s);
+                radios.In[0].Do = delegate { page.V = "https://claude.ai/new"; }; pressed.Clear(); Check(ClaudeChatList.Open(h, Num(1), 2) && string.Join("|", pressed.ToArray()) == "Claude|Trip Includes an artifact", "from the Code tab: " + string.Join("|", pressed.ToArray()));
+                page.V = "https://claude.ai/login"; side.In.Clear(); main.In.Clear(); s = see(true); Check(s == "no list open none", "nothing there: " + s);
+            }
+            ClaudeChatList.Forget(); Check(ClaudeChatList.Read(IntPtr.Zero).Rows == null, "no window");
+        }
+
         // ---- A pretend ChatGPT window, laid out like the real one: the list, and a chat with things in it that look like rows ----
         class Part : AccessibleObject
         {
-            public string N, D; public AccessibleRole R; public List<Part> In = new List<Part>();
+            public string N, D, V; public AccessibleRole R; public List<Part> In = new List<Part>();
             public Part(AccessibleRole r, string n, params Part[] inside) { R = r; N = n; In.AddRange(inside); }
             public override AccessibleRole Role { get { return R; } }
             public override string Name { get { return N; } set { } }
             public override string Description { get { return D; } }
+            public override string Value { get { return V; } set { } }
             public override int GetChildCount() { return In.Count; }
             public override AccessibleObject GetChild(int i) { return i >= 0 && i < In.Count ? In[i] : null; }
             public Action Do; public AccessibleStates S;
@@ -648,7 +739,9 @@ namespace TaskAlert
                 row.In.Remove(stop); Check(now() == "Trip=idle", "and gone again: " + now());
                 whole.N = "Rome"; Check(now() == "none", "halfway to another chat: " + now());
                 head.N = "Rome"; Check(now() == "Rome=idle", "there: " + now());
-                whole.N = head.N = "New chat"; Check(now() == "none", "no name yet: " + now());
+                whole.N = head.N = "New chat"; Check(now() == "none", "a new chat where nothing happens yet: " + now());
+                row.In.Add(stop); Check(now() == "New chat=working", "its first reply, before it has a name: " + now());
+                whole.N = head.N = "Oslo"; Set2(typeof(OpenChat), "nextSearch", DateTime.MinValue); ChatRow named = OpenChat.Read(h); Check(named.Title == "Oslo" && named.Was == "New chat", "then it gets one"); Check(OpenChat.Read(h).Was == null, "told once"); row.In.Remove(stop);
                 whole.N = "ChatGPT"; Check(now() == "none", "no chat open: " + now());
             }
             Set2(typeof(OpenChat), "window", IntPtr.Zero); Check(OpenChat.Read(IntPtr.Zero) == null, "no window, no open chat");

@@ -308,7 +308,7 @@ namespace TaskAlert
         const int ROLE_DOCUMENT = 0x0F, ROLE_BUTTON = 0x2B, ROLE_MENUBUTTON = 0x39, ROLE_TEXT = 0x29, ROLE_GRAPHIC = 0x28, ROLE_EDITTEXT = 0x2A, ROLE_LINK = 0x1E;
         static IntPtr window;
         static IAccessible page, header, box;   // the page, the button with the chat's name, and what the message box's buttons are in
-        static DateTime nextSearch = DateTime.MinValue;
+        static DateTime nextSearch = DateTime.MinValue, unnamed = DateTime.MinValue;   // unnamed: when a new chat without a name was last seen working
 
         // Null if no chat is open, or it can't be seen.
         public static ChatRow Read(IntPtr hwnd)
@@ -340,7 +340,16 @@ namespace TaskAlert
             }
             if (!known || ChatList.Name(header) != name) return null;
             string title = Settings.CleanName(name);
-            return title.Length == 0 || title == "New chat" || title == "ChatGPT" ? null : new ChatRow { Title = title, State = stop ? "working" : "idle" };
+            // A new one has no name until its first reply is under way.
+            if (title.Length == 0 || title == "ChatGPT" || (title == "New chat" && !stop)) { unnamed = DateTime.MinValue; return null; }
+            ChatRow r = new ChatRow { Title = title, State = stop ? "working" : "idle" };
+            if (title == "New chat") unnamed = DateTime.UtcNow;
+            else
+            {
+                if (stop && (DateTime.UtcNow - unnamed).TotalSeconds < 6) r.Was = "New chat";
+                unnamed = DateTime.MinValue;
+            }
+            return r;
         }
 
         static bool IsBoxButton(string n) { return n == "Stop" || n == "Dictate" || n == "Send" || n == "Send message" || n == "Send prompt"; }
@@ -374,6 +383,7 @@ namespace TaskAlert
         readonly Dictionary<string, Chat> chats = new Dictionary<string, Chat>();        // by number
         readonly Dictionary<string, DateTime> starting = new Dictionary<string, DateTime>();   // just seen working, by name
         DateTime appStarted;
+        HashSet<string> listedBefore = new HashSet<string>();   // the names in the list at the last look: none of those is a new chat
 
         // What was last seen of a chat is believed for this long.
         static readonly TimeSpan Believed = TimeSpan.FromMinutes(30);
@@ -422,8 +432,9 @@ namespace TaskAlert
                 {
                     ChatRow o;
                     byName.TryGetValue(open.Title, out o);
-                    byName[open.Title] = new ChatRow { Title = open.Title, State = o != null && o.State != "idle" ? o.State : open.State, Was = o != null ? o.Was : null };
+                    byName[open.Title] = new ChatRow { Title = open.Title, State = o != null && o.State != "idle" ? o.State : open.State, Was = o != null && o.Was != null ? o.Was : listedBefore.Contains(open.Title) ? null : open.Was };
                 }
+                if (listed) { listedBefore = new HashSet<string>(); foreach (ChatRow r in rows) listedBefore.Add(r.Title); }
                 foreach (ChatRow r in byName.Values)
                 {
                     // A new chat gets its name while the first reply is being written.
@@ -435,8 +446,10 @@ namespace TaskAlert
                         c.Title = r.Title;
                     }
                 }
+                // A chat that had no name yet, and isn't there any more: it comes back under its name.
+                if (open != null && !byName.ContainsKey("New chat")) chats.Remove(IdOf("New chat"));
                 foreach (string title in pets)
-                    if (byName.ContainsKey(title) && !chats.ContainsKey(IdOf(title))) chats[IdOf(title)] = new Chat { Title = title, State = "done", Last = now, Seen = now };
+                    if (title != "New chat" && byName.ContainsKey(title) && !chats.ContainsKey(IdOf(title))) chats[IdOf(title)] = new Chat { Title = title, State = "done", Last = now, Seen = now };
                 foreach (KeyValuePair<string, Chat> kv in new List<KeyValuePair<string, Chat>>(chats))
                 {
                     Chat c = kv.Value; ChatRow r;

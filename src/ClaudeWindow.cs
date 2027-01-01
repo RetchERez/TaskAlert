@@ -201,6 +201,7 @@ namespace TaskAlert
                 else { Transcripts.Merge(sessions, logs, null, KnownTitles, true); res.LogsOnly = sessions.Count > 0; }   // e.g. the Chat tab
             }
             res.Sessions.AddRange(sessions.Values);
+            res.Asks = needsBtn && !res.SawRows;
             Summarize(res, needsBtn, !res.SawRows && workingBtn, needsWhat);   // with the session list in view, sessions decide
             return res;
         }

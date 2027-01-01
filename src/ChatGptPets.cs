@@ -75,7 +75,7 @@ namespace TaskAlert
         // An app was switched on or off: its pets go, or are looked for, at once.
         void AppsChanged()
         {
-            if (!settings.ShowClaude) Apply(new ScanResult());
+            if (!settings.ShowClaude) { Apply(new ScanResult()); ApplyClaudeChats(false, false, null, new List<ClaudeChat>()); }
             if (!settings.ShowChatGpt) ApplyGpt(new GptScan { App = new ChatGptApp.Found() });
             if (!settings.ShowTerminal) ApplyTerminals(new List<TermSession>());
             ShowOverall();
@@ -247,6 +247,7 @@ namespace TaskAlert
             closedPets.Remove(key); closedNames.Remove(key);
             if (key.StartsWith(GptKey, StringComparison.Ordinal)) gptAgain.Add(key.Substring(GptKey.Length));
             else if (key.StartsWith(TermKey, StringComparison.Ordinal)) termAgain.Add(key.Substring(TermKey.Length));
+            else if (key.StartsWith(ChatKey, StringComparison.Ordinal)) chatAgain.Add(key.Substring(ChatKey.Length));
             else if (state != "off")
             {
                 // Green until the next look says otherwise: Claude's list has nothing to say about a session you've read.
@@ -272,6 +273,6 @@ namespace TaskAlert
         }
 
         Icon StillFor(SessionPet p) { return ArtOf(p).Still[p.State == "needs" ? "needs" : p.State == "working" || p.Background > 0 ? "working" : p.State == "off" ? "off" : "ready"]; }
-        Icon MainStill() { return (state == "off" && termState == "off" && gptState != "off" ? gptArt : claudeArt).Still[Overall]; }
+        Icon MainStill() { return (state == "off" && termState == "off" && chatState == "off" && gptState != "off" ? gptArt : claudeArt).Still[Overall]; }
     }
 }

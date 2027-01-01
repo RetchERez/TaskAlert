@@ -33,7 +33,7 @@ namespace TaskAlert
                 Controls.Add(page);
                 Column(page);
 
-                Say("Every Claude session and every ChatGPT task or chat gets its own little pet by the clock. Its color and its face tell you how it's going.");
+                Say("Every Claude session or chat and every ChatGPT task or chat gets its own little pet by the clock. Its color and its face tell you how it's going.");
                 PetPreview preview = new PetPreview(app, Font, 3, Px(100)); preview.Margin = new Padding(0, Px(4), 0, Px(6));
                 col.Controls.Add(preview);
                 Say("Hover over a pet to see its name, click it to open the session or task, or right-click it for more.");

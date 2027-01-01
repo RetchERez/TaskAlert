@@ -196,7 +196,7 @@ namespace TaskAlert
         Icon MainIcon()
         {
             string st = Overall;
-            Art a = state == "off" && termState == "off" && gptState != "off" ? gptArt : claudeArt;
+            Art a = state == "off" && termState == "off" && chatState == "off" && gptState != "off" ? gptArt : claudeArt;
             if (st == "needs" || st == "working") return Moving(a, st == "needs");
             Icon ic;
             return a.Still.TryGetValue(st, out ic) ? ic : a.Still["off"];
@@ -218,7 +218,7 @@ namespace TaskAlert
         {
             get
             {
-                foreach (string st in new string[] { "needs", "working", "ready" }) if (state == st || gptState == st || termState == st) return st;
+                foreach (string st in new string[] { "needs", "working", "ready" }) if (state == st || gptState == st || termState == st || chatState == st) return st;
                 return "off";
             }
         }
@@ -556,6 +556,7 @@ namespace TaskAlert
             Settings s = settings;
             TickGpt(s);
             TickTerminals(s);
+            TickClaudeChats(s);
             // Each app has a scan of its own, so one that doesn't answer never holds up the other's pets.
             if (scanning) return;
             scanning = true;
@@ -585,7 +586,7 @@ namespace TaskAlert
 
         void Apply(ScanResult r)
         {
-            claudeInFront = r.Foreground;
+            claudeInFront = r.Foreground; claudeAsks = r.Asks;
             string next = r.State;
             string detail = r.Detail;   // a button's name, "3 sessions", or a session's name
             if (Hiding) foreach (SessionInfo si in r.Sessions) if (si.Title == detail) { detail = Shown(detail); break; }
@@ -593,7 +594,7 @@ namespace TaskAlert
             if (next == "off") SetPetsOff();
             else if (r.SawRows || r.LogsOnly) { r.Renames = Transcripts.TakeRenames(); UpdatePets(r); if (r.SawRows) lastRowsSeen = DateTime.UtcNow; }
             // With the session list in view (or the logs to go by), the session pets give the alerts (naming the session).
-            bool petsAlert = (r.SawRows || r.LogsOnly);
+            bool petsAlert = r.SawRows || r.LogsOnly || AnyChatPet;
 
             // The overall pet settles the same way as the session pets before turning green.
             if (next == "ready" && (state == "working" || state == "needs"))
@@ -630,13 +631,14 @@ namespace TaskAlert
             public NotifyIcon Icon;
             public bool Active;
             public string Title = "", Row = "", State = "";
-            public string Id;                                 // the ChatGPT task or terminal session it shows; null = one of the Claude app's
+            public string Id;                                 // the ChatGPT task, terminal session or Claude chat it shows; null = one of the Claude app's
             public bool Desk { get { return Id == null; } }
             public bool Term { get { return Terminals.IsId(Id); } }
-            public bool Gpt { get { return Id != null && !Term; } }
+            public bool CChat { get { return ClaudeChats.IsId(Id); } }
+            public bool Gpt { get { return Id != null && !Term && !CChat; } }
             // What it's remembered by. Claude's sessions go by name; ChatGPT's tasks have a number, and may share a name.
             public string Key { get { return KeyOf(Title, Id); } }
-            public static string KeyOf(string title, string id) { return id == null ? title : (Terminals.IsId(id) ? TermKey : GptKey) + id; }
+            public static string KeyOf(string title, string id) { return id == null ? title : (Terminals.IsId(id) ? TermKey : ClaudeChats.IsId(id) ? ChatKey : GptKey) + id; }
             public string App { get { return Gpt ? "ChatGPT" : "Claude"; } }
             public int Misses;
             public DateTime WorkStart = DateTime.MinValue;
@@ -715,7 +717,7 @@ namespace TaskAlert
             if (!r.LogsOnly)
             {
                 foreach (string t in new List<string>(closedPets.Keys))
-                    if (!t.StartsWith(GptKey, StringComparison.Ordinal) && !t.StartsWith(TermKey, StringComparison.Ordinal) && !now.ContainsKey(t) && r.RowOf(t) != null) closedPets[t] = "idle";
+                    if (!t.StartsWith(GptKey, StringComparison.Ordinal) && !t.StartsWith(TermKey, StringComparison.Ordinal) && !t.StartsWith(ChatKey, StringComparison.Ordinal) && !now.ContainsKey(t) && r.RowOf(t) != null) closedPets[t] = "idle";
                 removedPets.RemoveWhere(delegate (string t) { return !now.ContainsKey(t) && r.RowOf(t) != null; });
             }
             foreach (SessionPet p in pets)
@@ -843,7 +845,7 @@ namespace TaskAlert
                 foreach (SessionPet p in pets) if (p.Active && p.Gpt) shown.Add(p.Id);
                 foreach (KeyValuePair<string, DateTime> d in gptDone)
                     if (!shown.Contains(d.Key) && d.Value > DateTime.UtcNow.AddDays(-2) && (settings.SaveNames || !GptChats.IsId(d.Key))) sb.AppendLine(GoneKey + d.Key + " " + d.Value.Ticks);
-                if (settings.SaveNames) foreach (SessionPet p in pets) if (p.Active && !p.Term) sb.AppendLine(p.Gpt ? p.Key + " " + p.Title : p.Title);
+                if (settings.SaveNames) foreach (SessionPet p in pets) if (p.Active && !p.Term) sb.AppendLine(p.Desk ? p.Title : p.Key + " " + p.Title);
                 SafeFile.Write(PetsFile, Settings.Seal(sb.ToString()));
             }
             catch { }
@@ -872,17 +874,19 @@ namespace TaskAlert
                         { gptDone[gone[0]] = new DateTime(ticks, DateTimeKind.Utc); continue; }
                     }
                     string id = null;
-                    if (t.StartsWith(GptKey, StringComparison.Ordinal))
+                    foreach (string kind in new string[] { GptKey, ChatKey })
                     {
-                        // "ChatGPT:<task> <name>"
+                        // "ChatGPT:<task> <name>", "ClaudeChat:<chat> <name>"
+                        if (id != null || !t.StartsWith(kind, StringComparison.Ordinal)) continue;
                         int sp = (t + " ").IndexOf(' ');
-                        id = t.Substring(GptKey.Length, sp - GptKey.Length);
+                        id = t.Substring(kind.Length, sp - kind.Length);
                         t = t.Substring(Math.Min(t.Length, sp + 1));
-                        if (!IsGptId(id)) continue;
+                        if (kind == GptKey ? !IsGptId(id) : !ClaudeChats.IsId(id)) id = "";
                     }
+                    if (id == "") continue;
                     bool dup = false;
-                    foreach (SessionPet q in pets) if (q.Key == (id == null ? t : GptKey + id)) dup = true;
-                    if (dup || (earlier && !Settings.InList(settings.Kept, id == null ? t : GptKey + id))) continue;
+                    foreach (SessionPet q in pets) if (q.Key == SessionPet.KeyOf(t, id)) dup = true;
+                    if (dup || (earlier && !Settings.InList(settings.Kept, SessionPet.KeyOf(t, id)))) continue;
                     SessionPet p = NewPet();
                     p.Active = true; p.Id = id; p.Title = t; p.Row = t; p.State = "";
                     SetPetState(p, "off", false);   // hidden until Claude is seen running
@@ -1076,7 +1080,7 @@ namespace TaskAlert
         string StateLabel(SessionPet p)
         {
             string st = p.State;
-            if (st == "off") return p.App + " is closed";
+            if (st == "off") return p.CChat && p.Icon.Visible ? "busy when last seen, open Claude's Chat tab" : p.App + " is closed";
             TimeSpan t = DateTime.UtcNow - p.Since;
             string span = t.TotalMinutes < 1 ? "" : t.TotalHours < 1 ? (int)t.TotalMinutes + " min" : (int)t.TotalHours + " h " + t.Minutes + " min";
             string label;
@@ -1166,6 +1170,7 @@ namespace TaskAlert
             Log.Write("click: " + Log.Name(p.Title) + " (" + p.State + ")");
             if (p.Gpt) { OpenGpt(p); return; }
             if (p.Term) { OpenTerminal(p); return; }
+            if (p.CChat) { OpenClaudeChat(p); return; }
             IntPtr h = Scanner.FindClaude(settings.ProcessNames).Hwnd;
             if (h == IntPtr.Zero) h = claudeHwnd;
             if (h == IntPtr.Zero || !Native.IsWindowVisible(h)) { Log.Write("open: no Claude window found"); NoWindow(); return; }
@@ -1340,7 +1345,7 @@ namespace TaskAlert
             sessHead.Enabled = false;
             m.Items.Add(sessHead);
             List<SessionPet> list = new List<SessionPet>();
-            foreach (SessionPet p in pets) if (p.Active && p.State != "" && p.State != "off") list.Add(p);
+            foreach (SessionPet p in pets) if (p.Active && p.State != "" && (p.State != "off" || (p.CChat && p.Icon.Visible))) list.Add(p);
             Dictionary<SessionPet, int> left = new Dictionary<SessionPet, int>();
             foreach (SessionPet p in list) left[p] = IconLeft(p.Icon);
             list.Sort(delegate (SessionPet a, SessionPet b)
@@ -1389,7 +1394,7 @@ namespace TaskAlert
                 };
                 m.Items.Add(closeOne);
                 bool muted = Settings.InList(settings.Muted, target.Key);
-                m.Items.Add(Check(GptChats.IsId(target.Id) ? "Mute This Chat" : target.Gpt ? "Mute This Task" : "Mute This Session", muted, delegate
+                m.Items.Add(Check(GptChats.IsId(target.Id) || target.CChat ? "Mute This Chat" : target.Gpt ? "Mute This Task" : "Mute This Session", muted, delegate
                 {
                     settings.Muted = Settings.WithItem(settings.Muted, target.Key, !muted); SaveSettings();
                     Log.Write("pet: " + Log.Name(target.Title) + " " + (muted ? "unmuted" : "muted"));

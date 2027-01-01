@@ -1,11 +1,12 @@
 # Privacy Policy
 
-Last updated: December 31, 2026. For TaskAlert 1.5.2 and its deck plugins.
+Last updated: December 31, 2026. For TaskAlert 1.6.0 and its deck plugins.
 
 **TaskAlert doesn't collect, send or sell anything about you.** It has no accounts, ads, analytics, telemetry, update checks or crash reports, and no code for going online.
 
 ## What it reads, on your PC only
 
+- The status and names of your ordinary Claude chats, and the number in a chat's address, from Claude's window. The text of a chat isn't read
 - The status and names of your Claude Code sessions, from Claude's window, Claude Code's own logs and its list of running sessions
 - The names of browser windows, only to notice when one is sharing your screen
 - The status and names of your Codex tasks, from the logs and files the ChatGPT desktop app keeps in your `.codex` folder

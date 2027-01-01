@@ -33,9 +33,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("TaskAlert")]
 [assembly: AssemblyDescription("Tray pets for Claude sessions and ChatGPT tasks. Unofficial; not made or endorsed by Anthropic or OpenAI.")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Retch, all rights reserved. Claude is a trademark of Anthropic, PBC. ChatGPT is a trademark of OpenAI.")]
-[assembly: AssemblyVersion("1.5.2.0")]
-[assembly: AssemblyFileVersion("1.5.2.0")]
-[assembly: AssemblyInformationalVersion("1.5.2")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyInformationalVersion("1.6.0")]
 // The Windows functions this app calls only ever come from the Windows folder, not from the folder the exe is in. (Windows
 // and .NET load more by themselves, so unpack a download into a new folder.)
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -44,7 +44,7 @@ namespace TaskAlert
 {
     static class Program
     {
-        public const string Version = "1.5.2";
+        public const string Version = "1.6.0";
         public const string QuitEventName = "Local\\TaskAlertQuit";
         public const string HelloEventName = "Local\\TaskAlertHello";
         public const string MutexName = "Local\\TaskAlertDesktopTray";
@@ -514,6 +514,7 @@ namespace TaskAlert
         public string Detail = "";
         public bool Foreground;
         public IntPtr Hwnd = IntPtr.Zero;
+        public bool Asks;      // a button that waits for you is on the screen, outside the Code tab
         public bool SawRows;   // false = no answer about sessions (e.g. still waking), so leave session pets alone
         public List<SessionInfo> Sessions = new List<SessionInfo>();
         public List<string> RowNames = new List<string>();   // every sidebar row, with or without a status

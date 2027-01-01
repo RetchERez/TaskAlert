@@ -14,11 +14,11 @@ Start a few Claude Code sessions and ChatGPT tasks, go do something else, and lo
 
 | App | What gets a pet |
 |---|---|
-| Claude desktop app | Each Claude Code session |
+| Claude desktop app | Each Claude Code session, and each ordinary chat that answers you |
 | Claude Code in a terminal | Each session |
 | ChatGPT desktop app | Each Codex task, and each ordinary chat you use |
 
-Ordinary Claude chats don't get pets. You can switch off anything you don't use.
+You can switch off anything you don't use.
 
 > **Unofficial.** TaskAlert is not made by, affiliated with or endorsed by Anthropic or OpenAI. See [Disclaimer](#disclaimer).
 
@@ -148,7 +148,7 @@ The [privacy policy](PRIVACY.md) is one short page.
 
 | | |
 |---|---|
-| **For Claude** | The names of buttons and sessions in Claude's window, through the interface Windows has for screen readers. Claude Code's logs in `%USERPROFILE%\.claude\projects`. Its list of running sessions, the `.json` files in `%USERPROFILE%\.claude\sessions`. Claude's version number |
+| **For Claude** | The names of buttons, sessions and chats in Claude's window, which chats are running, and the number in a chat's address, through the interface Windows has for screen readers, but not the text of the chat. Claude Code's logs in `%USERPROFILE%\.claude\projects`. Its list of running sessions, the `.json` files in `%USERPROFILE%\.claude\sessions`. Claude's version number |
 | **For ChatGPT** | The names and status in the chat list of ChatGPT's window, the name of the open chat and the names of its buttons, through the same interface, but not the text of the chat. Codex's logs in `%USERPROFILE%\.codex\sessions`. The task names in `session_index.jsonl`. One entry of `.codex-global-state.sqlite` that says which task is open |
 | **In Windows** | Which of the two apps is running or in front. Your Windows version. A few settings, such as whether animations are on and whether TaskAlert starts with Windows. Whether a deck plugin is installed. Which window a terminal session is in. The names of browser windows, to notice when one is sharing your screen |
 
@@ -324,6 +324,7 @@ The Stream Deck and Stream Dock plugins passed automated tests, but haven't been
 
 Neither app has an official way to ask what it's doing, so TaskAlert reads what they leave in view on your PC. The main things to know:
 
+- An ordinary Claude chat is seen while Claude's Chat tab is open. On the Code tab, a busy chat's pet turns black after 30 seconds, because nothing there says if it's done
 - An ordinary ChatGPT chat is seen while it's open or its row shows in ChatGPT's sidebar
 - A Codex task waiting for you to approve a command may stay yellow
 - Claude's approval prompts can't be seen while its window is minimized, so keep it open behind other windows
@@ -331,6 +332,17 @@ Neither app has an official way to ask what it's doing, so TaskAlert reads what 
 - An update of either app can break something until TaskAlert is updated
 
 Don't depend on a pet's color for anything where a mistake would do harm.
+
+<details>
+<summary><b>More about Claude chats</b></summary>
+
+- A chat gets its pet when Claude starts to answer, and only if TaskAlert is running at the time. Chats you only open or read don't get one
+- It can be any chat in Claude's list of recent ones, not only the open one
+- Black means it was busy when it was last seen. Click the pet to go to the chat, and it shows yellow or green again. After 30 minutes a black pet goes away
+- While Claude is minimized, chats can't be followed
+- Chats need the Claude app in English
+
+</details>
 
 <details>
 <summary><b>More about ChatGPT</b></summary>
