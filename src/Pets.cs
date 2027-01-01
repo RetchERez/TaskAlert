@@ -1516,7 +1516,7 @@ namespace TaskAlert
             if (quitting) return;
             quitting = true;
             timer.Stop();
-            if (shortcut != null) shortcut.Set("off");
+            if (shortcut != null) shortcut.Set("");
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             SystemEvents.SessionEnding -= OnSessionEnding;
             if (anim != null) anim.Stop();

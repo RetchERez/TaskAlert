@@ -610,21 +610,29 @@ namespace TaskAlert
             Set2(typeof(ChatList), "window", IntPtr.Zero);
 
             // The keyboard shortcut
-            Check(Options.Shortcut == "off" && ((KeyShortcut)Get(app, "shortcut")).Handle == IntPtr.Zero, "no shortcut unless you pick one");
+            Check(Options.Shortcut == "" && ((KeyShortcut)Get(app, "shortcut")).Handle == IntPtr.Zero, "no shortcut unless you set one");
+            Func<Keys, string> nm = delegate (Keys q) { return KeyShortcut.Name(q); };
+            Check(nm(Keys.Control | Keys.Alt | Keys.K) == "ctrl+alt+k" && nm(Keys.Alt | Keys.Shift | Keys.D1) == "alt+shift+1" && nm(Keys.Control | Keys.F9) == "ctrl+f9" && nm(Keys.F13) == "f13" && KeyShortcut.Label("ctrl+shift+pageup") == "Ctrl + Shift + Page Up", "how shortcuts are written");
+            Check(new Keys[] { Keys.K, Keys.Control | Keys.C, Keys.Shift | Keys.A, Keys.F5, Keys.Alt | Keys.F4, Keys.Control | Keys.Alt | Keys.Delete, Keys.Control | Keys.Alt | Keys.Tab, Keys.Control | Keys.Alt }.All(q => nm(q) == ""), "keys that programs need are refused");
+            int wrong = 0; for (int q = 1; q < 256; q++) { string n = nm(Keys.Control | Keys.Alt | (Keys)q); if (n != "" && KeyShortcut.Parse(n) != (Keys.Control | Keys.Alt | (Keys)q)) wrong++; } Check(wrong == 0, "every one reads back as it was written: " + wrong);
+            Check(new string[] { "off", "win+l", "ctrl+c", "ctrl+alt", "ctrl+alt+a+b", "+", null }.All(q => KeyShortcut.Parse(q) == Keys.None), "nonsense in the file is no shortcut");
             int hits = 0; KeyShortcut first = new KeyShortcut(delegate { hits++; }), second = new KeyShortcut(delegate { });
-            string free = KeyShortcut.Names.Skip(1).FirstOrDefault(x => { first.Set(x); return !first.Taken; });
-            if (free == null) Console.WriteLine("every shortcut is in use here; not tested");
-            else
-            {
-                Check(first.Handle != IntPtr.Zero, "registered: " + free);
-                second.Set(free); Check(second.Taken && second.Handle == IntPtr.Zero, "one that's in use is noticed");
-                Message hot = Message.Create(first.Handle, 0x0312, (IntPtr)1, IntPtr.Zero);
-                typeof(KeyShortcut).GetMethod("WndProc", Any).Invoke(first, new object[] { hot }); Check(hits == 1, "pressing it does its job");
-                first.Set("off"); second.Set("off"); second.Set(free); Check(!second.Taken, "free again once it's off"); second.Set("off");
-            }
-            Options.Shortcut = "ctrl+shift+f9"; Options.Save(); Check(Settings.Load().Shortcut == "ctrl+shift+f9", "the shortcut is saved");
-            File.WriteAllText(Settings.FilePath, File.ReadAllText(Settings.FilePath).Replace("ctrl+shift+f9", "win+l")); Check(Settings.Load().Shortcut == "off", "an unknown one is off");
-            Options.Shortcut = "off"; Options.Save();
+            string free = new string[] { "ctrl+alt+shift+f22", "ctrl+alt+shift+f21", "ctrl+alt+shift+f20" }.FirstOrDefault(x => { first.Set(x); return !first.Taken; });
+            Check(free != null && first.Handle != IntPtr.Zero, "registered: " + free);
+            second.Set(free); Check(second.Taken && second.Handle == IntPtr.Zero, "one that's in use is noticed");
+            Message hot = Message.Create(first.Handle, 0x0312, (IntPtr)1, IntPtr.Zero);
+            typeof(KeyShortcut).GetMethod("WndProc", Any).Invoke(first, new object[] { hot }); Check(hits == 1, "pressing it does its job");
+            Check(!(bool)Call(app, "TryShortcut", free) && Options.Shortcut == "", "one that's in use isn't saved");
+            first.Set(""); Check((bool)Call(app, "TryShortcut", free) && Settings.Load().Shortcut == free, "free again once it's cleared, and saved");
+            first.Set(free); Check(first.Taken, "the app has it now"); first.Set("");
+            // The box itself
+            ShortcutBox sb = new ShortcutBox(); string did = ""; sb.Picked = delegate (Keys q) { did += "pick " + nm(q) + ";"; return q != (Keys.Control | Keys.Alt | Keys.B); }; sb.Refused = delegate { did += "no;"; }; sb.Cleared = delegate { did += "clear;"; };
+            foreach (Keys q in new Keys[] { Keys.Control | Keys.ControlKey, Keys.Control | Keys.Alt | Keys.Menu, Keys.Control | Keys.Alt | Keys.K, Keys.Control | Keys.Alt | Keys.B, Keys.Control | Keys.C, Keys.A, Keys.Delete })
+                typeof(ShortcutBox).GetMethod("ProcessCmdKey", Any).Invoke(sb, new object[] { new Message(), q });
+            Check(did == "pick ctrl+alt+k;pick ctrl+alt+b;no;no;clear;" && sb.Text == "Ctrl + Alt + K", "the box: " + did + " " + sb.Text); sb.Dispose();
+            Check((bool)Call(app, "TryShortcut", "") && Settings.Load().Shortcut == "" && ((KeyShortcut)Get(app, "shortcut")).Handle == IntPtr.Zero, "cleared");
+            File.WriteAllText(Settings.FilePath, File.ReadAllText(Settings.FilePath).Replace("Shortcut=", "Shortcut=ctrl+alt+space")); Check(Settings.Load().Shortcut == "ctrl+alt+space", "one picked in 1.4 is kept");
+            Options.Shortcut = ""; Call(app, "SaveSettings");
 
             // The open chat: its name at the top, and the message box
             Part head = new Part(AccessibleRole.ButtonMenu, "Trip"), stop = new Part(AccessibleRole.PushButton, "Stop"), row = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Add files and more"), new Part(AccessibleRole.PushButton, "Dictate"));

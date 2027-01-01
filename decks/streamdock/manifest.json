@@ -2,7 +2,7 @@
   "Name": "TaskAlert",
   "Description": "Your Claude sessions and ChatGPT tasks as live keys. Needs TaskAlert for Windows. Unofficial, not affiliated with Anthropic or OpenAI.",
   "Author": "Retch",
-  "Version": "1.4.0",
+  "Version": "1.5.0",
   "URL": "https://github.com/RetchERez/TaskAlert",
   "Icon": "resources/icon.png",
   "Category": "TaskAlert",

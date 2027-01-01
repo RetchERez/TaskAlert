@@ -106,7 +106,7 @@ The sets for color blindness were compared in a simulation of each kind of color
 **Get there in one click**
 
 - Click a pet or its pop-up to open that session, task or chat, or the terminal it runs in
-- **Open the Next One That Needs You** goes straight to whatever has waited longest, also with a keyboard shortcut (off by default)
+- **Open the Next One That Needs You** goes straight to whatever has waited longest, also with a keyboard shortcut of your own
 - Press a key on an Elgato Stream Deck, a Stream Dock or a Ulanzi deck to open it from there
 
 **Make it yours**
@@ -268,7 +268,7 @@ Right-click any pet for its menu. **Settings...** opens the rest, and changes ar
 
 - Start with Windows
 - Keep up while Claude is minimized, by reading Claude Code's logs (on by default)
-- A keyboard shortcut for the next one that needs you (off by default)
+- A keyboard shortcut of your own for the next one that needs you (blank until you press one)
 - Troubleshooting scan
 - Open the settings file
 - Uninstall

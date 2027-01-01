@@ -459,15 +459,29 @@ namespace TaskAlert
                 Box("Keep Up While Claude Is Minimized", s.ReadSessionLogs, delegate (bool on) { app.settings.ReadSessionLogs = on; }, true);
                 Note("Uses Claude Code's own logs to see when a session starts, stops or asks you a question.", 22);
                 Header("Keyboard Shortcut");
-                Label about = new Label();
-                EventHandler say = delegate
+                Label about = new Label(); about.AutoSize = true; about.MaximumSize = new Size(Px(400), 0);
+                about.ForeColor = SystemColors.GrayText; about.Margin = new Padding(Px(4), 0, 0, Px(6));
+                ShortcutBox keys = new ShortcutBox(); keys.Width = Px(150); keys.Text = KeyShortcut.Label(s.Shortcut);
+                keys.Margin = new Padding(0, Px(1), Px(6), Px(4)); keys.AccessibleName = "Shortcut for Open the Next One That Needs You";
+                Action say = delegate
                 {
-                    about.Text = app.shortcut != null && app.shortcut.Taken ? "Another program already uses this one. Please pick a different one." : "Works from any program, and opens the one that has waited longest.";
+                    about.Text = app.settings.Shortcut.Length == 0 ? "Click the box and press the keys you want, like Ctrl + Alt + K."
+                        : app.shortcut != null && app.shortcut.Taken ? "Another program has this one now. Press a different one."
+                        : "Works from any program. To change it, click the box and press other keys.";
                 };
-                Choice("Open the Next One That Needs You:", Pick(KeyShortcut.Labels, Array.IndexOf(KeyShortcut.Names, s.Shortcut),
-                    delegate (int i) { app.settings.Shortcut = KeyShortcut.Names[i]; app.SaveSettings(); say(null, null); }));
-                about.AutoSize = true; about.ForeColor = SystemColors.GrayText; about.Margin = new Padding(Px(4), 0, 0, Px(6));
-                say(null, null); col.Controls.Add(about);
+                keys.Picked = delegate (Keys k)
+                {
+                    bool ok = app.TryShortcut(KeyShortcut.Name(k));
+                    if (ok) say(); else about.Text = "Another program already has " + KeyShortcut.Label(k) + ". Press a different one.";
+                    return ok;
+                };
+                keys.Refused = delegate { about.Text = "Hold two of Ctrl, Alt and Shift with a key, or one with an F key."; };
+                keys.Cleared = delegate { app.TryShortcut(""); keys.Text = ""; say(); };
+                Note("Opens the next one that needs you.", 4);
+                FlowLayoutPanel line = Row(); line.Controls.Add(keys);
+                Button clear = new Button(); clear.Text = "Clear"; clear.AutoSize = true; clear.Margin = new Padding(0); clear.Click += delegate { keys.Cleared(); };
+                clear.AccessibleName = "Clear Shortcut"; line.Controls.Add(clear);
+                say(); col.Controls.Add(about);
                 Header("Help");
                 Buttons(new string[] { "Troubleshooting Scan...", "Open Settings File" }, new EventHandler[] {
                     delegate { app.RunDiagnostic(); },

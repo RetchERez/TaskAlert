@@ -3,7 +3,7 @@
   "Name": "TaskAlert",
   "Description": "Your Claude sessions and ChatGPT tasks as live keys. Needs TaskAlert for Windows. Unofficial, not affiliated with Anthropic or OpenAI.",
   "Icon": "resources/icon.png",
-  "Version": "1.4.0",
+  "Version": "1.5.0",
   "Category": "TaskAlert",
   "CategoryIcon": "resources/icon.png",
   "CodePath": "plugin/app.js",

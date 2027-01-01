@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 - not released yet
+
+- Press your own keyboard shortcut in Settings... > General. It's blank until you do, and a shortcut picked in 1.4 is kept
+- It says so if another program already has the keys you press
+
 ## 1.4.0 - December 31, 2026
 
 - New keyboard shortcut for Open the Next One That Needs You, off until you pick one in Settings... > General
