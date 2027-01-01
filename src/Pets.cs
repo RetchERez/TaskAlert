@@ -195,7 +195,7 @@ namespace TaskAlert
         Icon MainIcon()
         {
             string st = Overall;
-            Art a = state == "off" && gptState != "off" ? gptArt : claudeArt;
+            Art a = state == "off" && termState == "off" && gptState != "off" ? gptArt : claudeArt;
             if (st == "needs" || st == "working") return Moving(a, st == "needs");
             Icon ic;
             return a.Still.TryGetValue(st, out ic) ? ic : a.Still["off"];
@@ -217,7 +217,7 @@ namespace TaskAlert
         {
             get
             {
-                foreach (string st in new string[] { "needs", "working", "ready" }) if (state == st || gptState == st) return st;
+                foreach (string st in new string[] { "needs", "working", "ready" }) if (state == st || gptState == st || termState == st) return st;
                 return "off";
             }
         }
@@ -259,11 +259,11 @@ namespace TaskAlert
             // Every 10 s, if turned on: repeat the "done" chime while a finished session hasn't been looked at.
             if (clockTick % 100 == 0 && !Paused && settings.ChimeNow() && settings.RepeatDoneSound)
                 foreach (SessionPet p in pets)
-                    if (p.Active && !(settings.OnlyWhenUnfocused && (p.Gpt ? gptInFront : claudeInFront)) && !Settings.InList(settings.Muted, p.Key) && p.Unseen && p.Background == 0 && (p.State == "done" || p.State == "idle")) { Chimes.SetVolume(settings.ChimeVolume); Chimes.PlayDone(); break; }
+                    if (p.Active && !(settings.OnlyWhenUnfocused && (p.Gpt ? gptInFront : p.Term ? TermInFront(p) : claudeInFront)) && !Settings.InList(settings.Muted, p.Key) && p.Unseen && p.Background == 0 && (p.State == "done" || p.State == "idle")) { Chimes.SetVolume(settings.ChimeVolume); Chimes.PlayDone(); break; }
             if (clockTick % 10 == 0 && settings.SortPets) SortPetsByColor();
-            if (locked != tipsLocked)   // just locked, or back: names away, or back
+            if ((locked || sharing) != tipsLocked)   // just locked or shared, or back: names away, or back
             {
-                tipsLocked = locked;
+                tipsLocked = locked || sharing;
                 foreach (SessionPet p in pets) if (p.Active && p.State != "" && p.State != "off") SetPetTip(p);
             }
             if (locked) return;
@@ -340,9 +340,33 @@ namespace TaskAlert
             return false;
         }
 
+        // Encrypted from version 1.3 on. An older plugin couldn't read that, and a copy that isn't installed isn't where the plugin looks for it.
+        bool deckSealed = false;
+        static bool CanSeal(string appData)
+        {
+            foreach (string p in DeckPlugins)
+            {
+                string dir = Path.Combine(appData, p);
+                if (!Directory.Exists(dir)) continue;
+                try
+                {
+                    System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(SafeFile.ReadSmall(Path.Combine(dir, "manifest.json"), 1 << 20) ?? "", "\"Version\"\\s*:\\s*\"(\\d{1,4})\\.(\\d{1,4})");
+                    if (!m.Success || int.Parse(m.Groups[1].Value) * 10000 + int.Parse(m.Groups[2].Value) < 10003) return false;
+                }
+                catch { return false; }
+            }
+            return true;
+        }
+
         void DeckTick()
         {
-            if (clockTick % 100 == 1) deckOn = HasDeckPlugin(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+            if (clockTick % 100 == 1)
+            {
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                deckOn = HasDeckPlugin(appData);
+                bool seal = deckOn && Installer.IsInstalledCopy() && CanSeal(appData);
+                if (seal != deckSealed) { deckSealed = seal; deckLast = ""; }
+            }
             if (!deckOn)
             {
                 // No deck plugin, or not any more: no pictures with names stay behind.
@@ -377,7 +401,7 @@ namespace TaskAlert
         {
             string json = DeckJson(closing);
             if (json == deckLast) return;
-            try { SafeFile.Write(DeckFile, json); deckLast = json; }
+            try { SafeFile.Write(DeckFile, deckSealed ? DeckSeal.Wrap(json, ownPid, !closing) : json); deckLast = json; }
             catch { }   // being read right now: next tick
         }
 
@@ -517,6 +541,7 @@ namespace TaskAlert
                 if (!now.Unread)   // else keep the ones in use, and try again next time
                 {
                     settingsStamp = stamp;
+                    if (!now.SaveNames) { now.Muted = settings.Muted; now.Kept = settings.Kept; }   // only known here
                     settings = now;
                     ApplyPrivacy();
                     timer.Interval = settings.ScanIntervalMs;
@@ -528,11 +553,12 @@ namespace TaskAlert
             gptWasShown = settings.ShowChatGpt;
             Settings s = settings;
             TickGpt(s);
+            TickTerminals(s);
             // Each app has a scan of its own, so one that doesn't answer never holds up the other's pets.
             if (scanning) return;
             scanning = true;
             List<string> known = new List<string>();
-            foreach (SessionPet p in pets) if (p.Active && !p.Gpt) known.Add(p.Title);
+            foreach (SessionPet p in pets) if (p.Active && p.Desk) known.Add(p.Title);
             Scanner.KnownTitles = known.ToArray();
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -602,11 +628,14 @@ namespace TaskAlert
             public NotifyIcon Icon;
             public bool Active;
             public string Title = "", Row = "", State = "";
-            public string Id;                                 // the ChatGPT task it shows; null = a Claude session
-            public bool Gpt { get { return Id != null; } }
+            public string Id;                                 // the ChatGPT task or terminal session it shows; null = one of the Claude app's
+            public bool Desk { get { return Id == null; } }
+            public bool Term { get { return Terminals.IsId(Id); } }
+            public bool Gpt { get { return Id != null && !Term; } }
             // What it's remembered by. Claude's sessions go by name; ChatGPT's tasks have a number, and may share a name.
-            public string Key { get { return Id == null ? Title : GptKey + Id; } }
-            public string App { get { return Id == null ? "Claude" : "ChatGPT"; } }
+            public string Key { get { return KeyOf(Title, Id); } }
+            public static string KeyOf(string title, string id) { return id == null ? title : (Terminals.IsId(id) ? TermKey : GptKey) + id; }
+            public string App { get { return Gpt ? "ChatGPT" : "Claude"; } }
             public int Misses;
             public DateTime WorkStart = DateTime.MinValue;
             public DateTime QuietSince = DateTime.MinValue;   // when it first looked done, while still yellow or red
@@ -660,7 +689,7 @@ namespace TaskAlert
                         SaveSettings();
                     }
                     foreach (SessionPet p in pets)
-                        if (!p.Gpt && p.Title == rn.Key)
+                        if (p.Desk && p.Title == rn.Key)
                         {
                             Log.Write("pet: " + Log.Name(rn.Key) + " renamed to " + Log.Name(rn.Value));
                             Log.Renamed(rn.Key, rn.Value);
@@ -675,7 +704,7 @@ namespace TaskAlert
             HashSet<string> seenTitles = new HashSet<string>();
             foreach (SessionPet p in pets)
             {
-                if (!p.Active || p.Gpt) continue;
+                if (!p.Active || !p.Desk) continue;
                 if (seenTitles.Add(p.Title)) continue;
                 Log.Write("pet: duplicate " + Log.Name(p.Title) + " removed");
                 p.Active = false; p.State = ""; p.Unseen = false; p.Icon.Visible = false; changed = true;
@@ -684,16 +713,16 @@ namespace TaskAlert
             if (!r.LogsOnly)
             {
                 foreach (string t in new List<string>(closedPets.Keys))
-                    if (!t.StartsWith(GptKey, StringComparison.Ordinal) && !now.ContainsKey(t) && r.RowOf(t) != null) closedPets[t] = "idle";
+                    if (!t.StartsWith(GptKey, StringComparison.Ordinal) && !t.StartsWith(TermKey, StringComparison.Ordinal) && !now.ContainsKey(t) && r.RowOf(t) != null) closedPets[t] = "idle";
                 removedPets.RemoveWhere(delegate (string t) { return !now.ContainsKey(t) && r.RowOf(t) != null; });
             }
             foreach (SessionPet p in pets)
-                if (p.Active && !p.Gpt && p.State == "off") { p.State = ""; p.Misses = 1; ShowIcon(p); }   // Claude is back
+                if (p.Active && p.Desk && p.State == "off") { p.State = ""; p.Misses = 1; ShowIcon(p); }   // Claude is back
             UpdateMainVisible();
 
             foreach (SessionPet p in pets)
             {
-                if (!p.Active || p.Gpt) continue;
+                if (!p.Active || !p.Desk) continue;
                 SessionInfo si;
                 if (now.TryGetValue(p.Title, out si))
                 {
@@ -744,7 +773,7 @@ namespace TaskAlert
             // pet's row has just gone, wait with new pets: this may be that one under its new name. (Three scans
             // at most: then the old pet is removed.)
             bool rowGone = false;
-            if (!r.LogsOnly) foreach (SessionPet p in pets) if (p.Active && !p.Gpt && p.Misses > 0) rowGone = true;
+            if (!r.LogsOnly) foreach (SessionPet p in pets) if (p.Active && p.Desk && p.Misses > 0) rowGone = true;
             foreach (SessionInfo si in now.Values)
             {
                 if (rowGone) break;
@@ -773,7 +802,7 @@ namespace TaskAlert
             // window and that session is the one on screen. (Clicking the pet also counts.)
             if (r.Foreground && r.OpenTitle != null)
                 foreach (SessionPet p in pets)
-                    if (p.Active && !p.Gpt && p.Unseen && p.Title == r.OpenTitle && (p.State == "done" || p.State == "idle")) MarkSeen(p);
+                    if (p.Active && p.Desk && p.Unseen && p.Title == r.OpenTitle && (p.State == "done" || p.State == "idle")) MarkSeen(p);
             if (changed) SavePets();
         }
 
@@ -811,8 +840,8 @@ namespace TaskAlert
                 HashSet<string> shown = new HashSet<string>();
                 foreach (SessionPet p in pets) if (p.Active && p.Gpt) shown.Add(p.Id);
                 foreach (KeyValuePair<string, DateTime> d in gptDone)
-                    if (!shown.Contains(d.Key) && d.Value > DateTime.UtcNow.AddDays(-2)) sb.AppendLine(GoneKey + d.Key + " " + d.Value.Ticks);
-                foreach (SessionPet p in pets) if (p.Active) sb.AppendLine(p.Gpt ? p.Key + " " + p.Title : p.Title);
+                    if (!shown.Contains(d.Key) && d.Value > DateTime.UtcNow.AddDays(-2) && (settings.SaveNames || !GptChats.IsId(d.Key))) sb.AppendLine(GoneKey + d.Key + " " + d.Value.Ticks);
+                if (settings.SaveNames) foreach (SessionPet p in pets) if (p.Active && !p.Term) sb.AppendLine(p.Gpt ? p.Key + " " + p.Title : p.Title);
                 SafeFile.Write(PetsFile, Settings.Seal(sb.ToString()));
             }
             catch { }
@@ -868,7 +897,7 @@ namespace TaskAlert
         void SetPetsOff()
         {
             foreach (SessionPet p in pets)
-                if (p.Active && !p.Gpt && p.State != "off") { SetPetState(p, "off", false); p.Icon.Visible = false; }
+                if (p.Active && p.Desk && p.State != "off") { SetPetState(p, "off", false); p.Icon.Visible = false; }
             UpdateMainVisible();
         }
 
@@ -885,7 +914,7 @@ namespace TaskAlert
         void ClearStandbyPets()
         {
             foreach (SessionPet p in pets)
-                if (p.Active && Green(p.State) && !Settings.InList(settings.Kept, p.Key)) { if (!p.Gpt && p.State == "done") removedPets.Add(p.Title); p.Active = false; p.State = ""; p.Icon.Visible = false; }
+                if (p.Active && Green(p.State) && !Settings.InList(settings.Kept, p.Key)) { if (p.Desk && p.State == "done") removedPets.Add(p.Title); p.Active = false; p.State = ""; p.Icon.Visible = false; }
             SavePets();
         }
 
@@ -914,7 +943,7 @@ namespace TaskAlert
         // A pet for a session: the slot it had before if there is one, so it sits in the same spot on the taskbar.
         SessionPet FreePet(string title, string id)
         {
-            string key = id == null ? title : GptKey + id;
+            string key = SessionPet.KeyOf(title, id);
             SessionPet p = null;
             foreach (SessionPet q in pets) if (!q.Active && q.Key == key) { p = q; break; }
             if (p == null) foreach (SessionPet q in pets) if (!q.Active) { p = q; break; }
@@ -1134,6 +1163,7 @@ namespace TaskAlert
         {
             Log.Write("click: " + Log.Name(p.Title) + " (" + p.State + ")");
             if (p.Gpt) { OpenGpt(p); return; }
+            if (p.Term) { OpenTerminal(p); return; }
             IntPtr h = Scanner.FindClaude(settings.ProcessNames).Hwnd;
             if (h == IntPtr.Zero) h = claudeHwnd;
             if (h == IntPtr.Zero || !Native.IsWindowVisible(h)) { Log.Write("open: no Claude window found"); NoWindow(); return; }
@@ -1563,7 +1593,8 @@ namespace TaskAlert
         static bool privateNow = false;
         // While the PC is locked, pop-ups, the voice and the deck's keys leave names out too: anyone could be walking by.
         static volatile bool locked = false;
-        static bool Hiding { get { return privateNow || locked; } }
+        static volatile bool sharing = false;   // a browser is sharing the screen or a window
+        static bool Hiding { get { return privateNow || locked || sharing; } }
         bool tipsLocked = false;
         static string Shown(SessionPet p) { return p.Gpt && Hiding ? "Task " + Log.Number(p.Key) : Shown(p.Title); }
         static string Shown(string title) { return Hiding ? "Session " + Log.Number(title) : ShortTitle(title); }
@@ -1571,7 +1602,7 @@ namespace TaskAlert
         // Called at start and whenever the settings change.
         void ApplyPrivacy()
         {
-            Log.HideNames = settings.HideNames || settings.PrivateMode;
+            Log.HideNames = settings.HideNames || settings.PrivateMode || !settings.SaveNames;
             if (settings.CheckLogTime(DateTime.Now)) settings.Save();
             Log.Enabled = settings.KeepLog;
             if (!settings.KeepLog && !settings.Unread) Log.DeleteFiles();

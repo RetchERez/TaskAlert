@@ -50,8 +50,9 @@ namespace TaskAlert
             protected void ShowBoxes()
             {
                 Box("Claude Sessions", app.settings.ShowClaude, delegate (bool on) { app.settings.ShowClaude = on; app.AppsChanged(); }, true);
+                Box("Claude Code in a Terminal", app.settings.ShowTerminal, delegate (bool on) { app.settings.ShowTerminal = on; app.AppsChanged(); }, true);
                 Box("ChatGPT Tasks and Chats", app.settings.ShowChatGpt, delegate (bool on) { app.settings.ShowChatGpt = on; app.AppsChanged(); }, true);
-                Note("In its desktop app. Chats show while ChatGPT's sidebar is open.", 22);
+                Note("In its desktop app: the chat you have open, and those its sidebar shows.", 22);
             }
 
             // Which figure each app has.
@@ -399,7 +400,16 @@ namespace TaskAlert
                     ShowHide();
                 }, false);
                 Note("Says \"Session 1\" or \"Task 2\" instead of the real name everywhere in TaskAlert, which helps when you share your screen. The Claude and ChatGPT windows still show the names.", 22);
+                Box("Hide Names While a Browser Shares Your Screen", s.HideWhileSharing, delegate (bool on) { app.settings.HideWhileSharing = on; }, true);
+                Note("For calls in Chrome, Edge and similar browsers, in English. For other programs, turn on Private Mode.", 22);
                 Header("On This PC");
+                Box("Never Save Names", !s.SaveNames, delegate (bool on)
+                {
+                    app.settings.SaveNames = !on; app.ApplyPrivacy();
+                    if (on) Log.Clear();
+                    app.SaveSettings(); app.SavePets(); ShowHide();
+                }, false);
+                Note("Pets, and which ones you muted or kept, are then forgotten when TaskAlert closes.", 22);
                 CheckBox keep = Box("Keep a Log for Troubleshooting", s.KeepLog, delegate (bool on)
                 {
                     app.settings.KeepLog = on; app.ApplyPrivacy();   // off: the log goes too
@@ -407,7 +417,7 @@ namespace TaskAlert
                 }, false);
                 hideBox = Box("Keep Names Out of It", s.HideNames, delegate (bool on)
                 {
-                    if (app.settings.PrivateMode) return;   // ticked for you, not by you
+                    if (app.settings.PrivateMode || !app.settings.SaveNames) return;   // ticked for you, not by you
                     app.settings.HideNames = on; app.ApplyPrivacy();
                     if (on) Log.Clear();   // the names already in it go too
                     app.SaveSettings();
@@ -435,10 +445,10 @@ namespace TaskAlert
                         "Your other settings stay. The pets come back for sessions and tasks that are busy or waiting for you.", "TaskAlert",
                         MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.OK) app.ClearSavedData();
                 } });
-                Note("Saved names are encrypted; only your Windows account can read them.", 4);
+                Note("Saved names are encrypted for your Windows account.", 4);
                 Header("What TaskAlert Reads");
-                Note("Claude: the names of buttons and sessions in its window, and Claude Code's session logs.", 4);
-                Note("ChatGPT: the chat list in its window, the logs its desktop app keeps in the .codex folder, the names of your tasks, and which task is open.", 4);
+                Note("Claude: the names of buttons and sessions in its window, Claude Code's session logs, and its list of running sessions.", 4);
+                Note("ChatGPT: the chat list in its window, the open chat's name and buttons, the logs its desktop app keeps in the .codex folder, the names of your tasks, and which task is open.", 4);
                 Note("Those logs also hold your chats. TaskAlert only looks for when something starts, stops or asks you a question; what was said is never saved or shown.", 4);
                 Note("It never goes online, takes screenshots, or reads your keys, clipboard, hardware or network.", 4);
 
@@ -487,7 +497,7 @@ namespace TaskAlert
             void ShowHide()
             {
                 if (hideBox == null) return;
-                bool on = app.settings.PrivateMode;
+                bool on = app.settings.PrivateMode || !app.settings.SaveNames;
                 hideBox.Enabled = !on && app.settings.KeepLog;
                 hideBox.Checked = on || app.settings.HideNames;
             }

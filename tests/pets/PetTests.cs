@@ -270,6 +270,9 @@ namespace TaskAlert
             Links();
             Chats();
             ChatWindow();
+            TerminalFiles();
+            TerminalPets();
+            Names();
             Upsets();
 
             // Many at once
@@ -337,6 +340,77 @@ namespace TaskAlert
             Check(pets.All(p => ((NotifyIcon)Get(p, "Icon")).Text.StartsWith(Get(p, "Title") + ":")), "each icon has its own pet's hover text, " + what);
         }
 
+        // ---- Claude Code in a terminal ----
+        static string Session(int pid, long start, string more) { return "{\"pid\":" + pid + ",\"procStart\":\"" + start + "\",\"cwd\":\"C:\\\\Work\\\\My App\",\"entrypoint\":\"cli\",\"kind\":\"interactive\"" + more + "}"; }
+        static void TerminalFiles()
+        {
+            System.Diagnostics.Process me = System.Diagnostics.Process.GetCurrentProcess();
+            long start = me.StartTime.ToUniversalTime().ToFileTimeUtc(); int pid = me.Id;
+            TermSession t = Terminals.Parse(Session(pid, start, ",\"status\":\"busy\""), pid);
+            Check(t != null && t.State == "working" && t.Title == "My App", "busy, named after its folder");
+            Check(Terminals.Parse(Session(pid, start, ",\"status\":\"shell\",\"name\":\"Fix it\""), pid).Title == "Fix it", "its own name comes first");
+            Check(Terminals.Parse(Session(pid, start, ",\"status\":\"waiting\""), pid).State == "needs" && Terminals.Parse(Session(pid, start, ",\"status\":\"idle\""), pid).State == "done", "waiting and idle");
+            foreach (string bad in new string[] { null, "", "{", "[]", "5", "{}", Session(pid, start, ""), Session(pid, start, ",\"status\":\"other\""), Session(pid, start, ",\"status\":5"), Session(pid + 1, start, ",\"status\":\"busy\""),
+                Session(pid, 0, ",\"status\":\"busy\""), Session(pid, long.MaxValue, ",\"status\":\"busy\""), Session(pid, start, ",\"status\":\"busy\"").Replace("cli", "claude-desktop"), Session(pid, start, ",\"status\":\"busy\"").Replace("interactive", "bg") })
+                Check(Terminals.Parse(bad, pid) == null, "no session in: " + bad);
+            string d = Path.Combine(dir, "sessions"); Directory.CreateDirectory(d); Set2(typeof(Terminals), "testDir", d);
+            File.WriteAllText(Path.Combine(d, pid + ".json"), Session(pid, start, ",\"status\":\"busy\""));
+            File.WriteAllText(Path.Combine(d, "999999.json"), Session(999999, start, ",\"status\":\"busy\""));
+            File.WriteAllText(Path.Combine(d, "x.json"), "x"); File.WriteAllText(Path.Combine(d, pid + ".secret.key"), "x");
+            List<TermSession> l = Terminals.Read();
+            Check(l.Count == 1 && l[0].Pid == pid, "only the one that runs: " + l.Count);
+            File.WriteAllText(Path.Combine(d, pid + ".json"), Session(pid, start - 100000000, ",\"status\":\"busy\""));
+            Check(Terminals.Read().Count == 0, "not another program that got its number");
+            File.WriteAllText(Path.Combine(d, pid + ".json"), new string(' ', 70000) + Session(pid, start, ",\"status\":\"busy\""));
+            Check(Terminals.Read().Count == 0, "no huge files");
+        }
+        static TermSession Term(int n, string title, string state, bool front) { TermSession t = new TermSession(); t.Id = Terminals.Prefix + n + "-1"; t.Pid = n; t.Title = title; t.State = state; t.InFront = front; return t; }
+        static void Terms(params TermSession[] l) { Call(app, "ApplyTerminals", new List<TermSession>(l)); Call(app, "ShowOverall"); }
+        static void TerminalPets()
+        {
+            Fresh(); ClaudeClosed(); Feed(false, false, null, new GptTask[0]);
+            Terms(Term(1, "Api", "done", false)); Check(States() == "", "one that was only opened has no pet: " + States());
+            Terms(Term(1, "Api", "working", false)); Check(States() == "Api=working" && Tip("Api") == "Api: Claude working" && MainTip().Contains("1 working"), "working, with both apps closed: " + States() + " / " + MainTip());
+            Claude("Robot", "working"); ClaudeClosed();
+            Check(Shown("Api") && (string)Get(Pet("Api"), "State") == "working", "closing the Claude app leaves it alone");
+            Claude("Robot", "", "Api", "working"); Check(Pets().Count == 3, "the same name in the app is another session: " + States());
+            Fresh(); Terms(Term(1, "Api", "working", false)); Claude("Robot", "");
+            Terms(Term(1, "Api", "needs", false)); Check(States() == "Api=needs" && Tip("Api").StartsWith("Api: Claude needs you"), "waiting is red: " + Tip("Api"));
+            Terms(Term(1, "Api 2", "done", false)); Check(States() == "Api 2=idle*", "done, renamed: " + States());
+            Terms(Term(1, "Api 2", "done", true)); Check(States() == "Api 2=idle", "seen once its window is in front: " + States());
+            Call(app, "SavePets"); Check(!Settings.Unseal(File.ReadAllText(Path.Combine(dir, "pets.txt"))).Contains("Api"), "not saved: it ends with its window");
+            Close("Api 2"); Terms(Term(1, "Api 2", "done", false)); Check(States() == "", "closed stays closed");
+            ClickMenu("Api 2"); Terms(Term(1, "Api 2", "done", false)); Check(States().StartsWith("Api 2=idle"), "shown again from the menu: " + States());
+            Close("Api 2"); Terms(Term(1, "Api 2", "working", false)); Check(States() == "Api 2=working", "closed comes back with news");
+            Terms(); Check(States() == "", "ended: its pet goes at once");
+            Terms(Enumerable.Range(1, 3).Select(i => Term(i, "S" + i, "working", false)).ToArray()); Gpt(false, null, Task(1, "working", 0, 0)); Claude("Robot", "working");
+            Check(Pets().Count == 5, "all three kinds together: " + States());
+            Options.ShowTerminal = false; Call(app, "AppsChanged"); Check(!States().Contains("S1"), "switched off in Settings"); Options.ShowTerminal = true;
+        }
+
+        // ---- Hiding names, and not saving them ----
+        static void Names()
+        {
+            Check(Sharing.IsBar("Chrome_WidgetWin_1", "https://meet.example.com is sharing your screen.") && Sharing.IsBar("Chrome_WidgetWin_1", "http://localhost:8765 is sharing a window."), "a browser's sharing bar");
+            foreach (string no in new string[] { "", "Who is sharing your screen. - Google Chrome", "How a page is sharing your screen.", "meet.example.com is sharing your screen" }) Check(!Sharing.IsBar("Chrome_WidgetWin_1", no), "not a sharing bar: " + no);
+            Check(!Sharing.IsBar("Notepad", "x is sharing your screen."), "nor in another program");
+            Fresh(); Claude("Lisbon", "working");
+            typeof(AlertContext).GetField("sharing", Any).SetValue(null, true); Set(app, "clockTick", 0); Call(app, "Animate");
+            Check(!Tip("Lisbon").Contains("Lisbon") && !Menu().Any(m => m.Contains("Lisbon")), "sharing: no names: " + Tip("Lisbon"));
+            typeof(AlertContext).GetField("sharing", Any).SetValue(null, false); Set(app, "clockTick", 0); Call(app, "Animate");
+            Check(Tip("Lisbon").StartsWith("Lisbon:"), "and back");
+            string pets = Path.Combine(dir, "pets.txt"), ini = Path.Combine(dir, "settings.ini");
+            Options.Muted = new string[] { "Lisbon" }; Call(app, "SaveSettings"); Call(app, "SavePets");
+            Check(Settings.Unseal(File.ReadAllText(pets)).Contains("Lisbon") && Settings.Load().Muted.Length == 1, "normally remembered");
+            Options.SaveNames = false; Call(app, "SaveSettings"); Call(app, "SavePets");
+            Settings back = Settings.Load();
+            Check(Settings.Unseal(File.ReadAllText(pets)).Trim() == "" && back.Muted.Length == 0 && !back.SaveNames, "never save names: none in the files");
+            File.SetLastWriteTimeUtc(ini, DateTime.UtcNow.AddMinutes(1)); Call(app, "Tick"); Check(Settings.InList(Options.Muted, "Lisbon"), "but it still knows them while it runs");
+            Options.SaveNames = true; Options.Muted = new string[0]; Call(app, "SaveSettings");
+            string wrapped = DeckSeal.Wrap("{\"pets\":\"Lisbon\"}", 5, true);
+            Check(!wrapped.Contains("Lisbon") && DeckSeal.Key("x") == "" && DeckSeal.Key("") == "" && DeckSeal.Key(Settings.Seal("names").Substring(4)) == "", "the deck's file is encrypted, and only its own key is given out");
+        }
+
         // ---- Ordinary ChatGPT chats: from the rows of ChatGPT's list to pets ----
         static GptChats chats; static DateTime clock, began; static readonly HashSet<string> taskNames = new HashSet<string>(); static bool unnamed;
         // "Name=working", "Name=needs", "Name=idle", "Name=unread", "New<Old=working" (renamed); null: the list can't be seen
@@ -349,11 +423,12 @@ namespace TaskAlert
                 return new ChatRow { Title = n[0], Was = n.Length > 1 ? n[1] : null, State = p[1] == "unread" ? "idle" : p[1], Unread = p[1] == "unread" };
             }).ToList();
             string[] known = Pets().Where(p => GptChats.IsId((string)Get(p, "Id"))).Select(p => (string)Get(p, "Title")).ToArray();
-            List<GptTask> l = chats.Update(rows, still, taskNames.Contains, unnamed, known, began, clock);
+            List<GptTask> l = chats.Update(rows, onScreen == null ? null : new ChatRow { Title = onScreen.Split('=')[0], State = onScreen.Split('=')[1] }, still, taskNames.Contains, unnamed, known, began, clock);
             Gpt(front, null, l.ToArray());
             return l;
         }
-        static void NewChats() { Fresh(); chats = new GptChats(); clock = DateTime.UtcNow; began = clock.AddHours(-1); taskNames.Clear(); unnamed = false; }
+        static string onScreen;   // the open chat, "Name=working"
+        static void NewChats() { Fresh(); onScreen = null; chats = new GptChats(); clock = DateTime.UtcNow; began = clock.AddHours(-1); taskNames.Clear(); unnamed = false; }
 
         static void Chats()
         {
@@ -382,7 +457,7 @@ namespace TaskAlert
             Check(States() == "", "a task is left to its log: " + States());
             unnamed = true; for (int i = 0; i < 4; i++) Look(false, false, 2, "Fresh one=working");
             Check(States() == "", "a running task without a name could be this one: " + States());
-            Check(chats.HasNew(new List<ChatRow> { new ChatRow { Title = "Fresh one", State = "working" } }, taskNames.Contains) && !chats.HasNew(new List<ChatRow> { new ChatRow { Title = "Build", State = "working" }, new ChatRow { Title = "X" } }, taskNames.Contains), "what is worth a look at the logs");
+            Check(chats.HasNew(new List<ChatRow> { new ChatRow { Title = "Fresh one", State = "working" } }, null, taskNames.Contains) && !chats.HasNew(new List<ChatRow> { new ChatRow { Title = "Build", State = "working" }, new ChatRow { Title = "X" } }, null, taskNames.Contains), "what is worth a look at the logs");
             unnamed = false; Look(false, false, 2, "Fresh one=working"); Check(States() == "Fresh one=working", "a chat after all: " + States());
             taskNames.Add("Fresh one"); for (int i = 0; i < 4; i++) Look(false, false, 2, "Fresh one=working");
             Check(States() == "", "a task after all: " + States());
@@ -393,6 +468,22 @@ namespace TaskAlert
             Look(false, false, 2, "Paris<New chat=working"); Check(States() == "Paris=working" && Pets().Count == 1, "renamed, the same pet: " + States());
             Check(Options.Muted[0] == "ChatGPT:" + GptChats.IdOf("Paris"), "still muted"); Options.Muted = new string[0];
             Look(false, false, 2, "Paris=idle"); Check(States() == "Paris=idle*", "and it finishes under its new name: " + States());
+
+            // The open chat isn't in the list: its folder is closed, or it's behind "Show more"
+            NewChats(); onScreen = "Zeux=working"; for (int i = 0; i < 3; i++) Look(true, false, 2, "B=idle");
+            Check(States() == "Zeux=working", "the open chat works, and the list doesn't show it: " + States());
+            onScreen = "Zeux=idle"; Look(true, false, 2, "B=idle"); Check(States() == "Zeux=working", "no Stop button for a moment: " + States());
+            Look(true, false, 2, "B=idle"); Check(States() == "Zeux=idle", "done, on your screen: " + States());
+            onScreen = "Zeux=working"; Look(false, false, 2, "B=idle"); onScreen = "Zeux=idle"; Look(false, false, 2, "B=idle"); Look(false, false, 2, "B=idle"); Check(States() == "Zeux=idle*", "done behind another window: " + States());
+            onScreen = "Zeux=working"; Look(true, false, 2, "B=idle"); onScreen = "B=idle"; for (int i = 0; i < 10; i++) Look(true, false, 60, "B=idle");
+            Check(States() == "Zeux=working", "you went to another chat: as it was: " + States());
+            for (int i = 0; i < 25; i++) Look(true, false, 60, "B=idle"); Check(States() == "", "not for ever: " + States());
+            onScreen = "Zeux=idle"; for (int i = 0; i < 3; i++) Look(true, false, 2, "B=idle"); Check(States() == "Zeux=idle", "back in it: it had ended: " + States());
+            NewChats(); onScreen = "Zeux=idle"; for (int i = 0; i < 3; i++) Look(true, false, 2, "B=idle"); Check(States() == "", "only opened, nothing going on: " + States());
+            onScreen = "Zeux=working"; for (int i = 0; i < 3; i++) Look(true, false, 2, null); Check(States() == "Zeux=working", "the sidebar is closed: " + States());
+            onScreen = "Zeux=working"; for (int i = 0; i < 3; i++) Look(true, false, 2, "Zeux=idle", "B=idle"); onScreen = "B=idle"; Look(true, false, 2, "Zeux=idle", "B=idle"); Check(States() == "Zeux=idle", "now the list has it, and says it's done: " + States());
+            NewChats(); taskNames.Add("Job"); onScreen = "Job=working"; for (int i = 0; i < 3; i++) Look(true, false, 2, "B=idle"); Check(States() == "", "a Codex task has its own pet: " + States());
+            NewChats(); onScreen = "Zeux=working"; Look(true, false, 2, "B=idle"); onScreen = "B=working"; Look(true, false, 2, "B=idle"); onScreen = "B=idle"; for (int i = 0; i < 3; i++) Look(true, false, 2, "B=idle"); Check(States() == "", "just passing by: " + States());
 
             // The list is rebuilt, a folder is closed, the sidebar is closed, the window is minimized
             NewChats(); for (int i = 0; i < 3; i++) Look(false, false, 2, "A=working", "B=idle");
@@ -480,6 +571,24 @@ namespace TaskAlert
                 clicked = null; Check(!ChatList.Open(h, "Trap") && !ChatList.Open(h, "Pin chat") && clicked == null, "nothing else is ever clicked: " + clicked);
                 side.N = "Something else"; Again(); Set2(typeof(ChatList), "list", null); Set2(typeof(ChatList), "rows", null); Check(Seen(h) == "no list", "a closed sidebar: " + Seen(h));
             }
+            // The open chat: its name at the top, and the message box
+            Part head = new Part(AccessibleRole.ButtonMenu, "Trip"), stop = new Part(AccessibleRole.PushButton, "Stop"), row = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Add files and more"), new Part(AccessibleRole.PushButton, "Dictate"));
+            Part inTalk = new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.StaticText, "Stop"), new Part(AccessibleRole.Grouping, null, new Part(AccessibleRole.PushButton, "Copy message")), new Part(AccessibleRole.ButtonMenu, "More actions"));
+            Part whole = new Part(AccessibleRole.Document, "Trip", new Part(AccessibleRole.Grouping, null, head), new Part(AccessibleRole.Grouping, null, inTalk, row));
+            using (Form f = new Form())
+            {
+                Page p = new Page(); p.Root = new Part(AccessibleRole.Window, null, whole); p.Size = new System.Drawing.Size(300, 300);
+                f.Controls.Add(p); f.Show(); IntPtr h = p.Handle; Application.DoEvents();
+                Func<string> now = delegate { Set2(typeof(OpenChat), "nextSearch", DateTime.MinValue); ChatRow r = OpenChat.Read(h); return r == null ? "none" : r.Title + "=" + r.State; };
+                Check(now() == "Trip=idle", "the open chat: " + now());
+                row.In.Add(stop); Check(now() == "Trip=working", "a Stop button: " + now());
+                row.In.Remove(stop); Check(now() == "Trip=idle", "and gone again: " + now());
+                whole.N = "Rome"; Check(now() == "none", "halfway to another chat: " + now());
+                head.N = "Rome"; Check(now() == "Rome=idle", "there: " + now());
+                whole.N = head.N = "New chat"; Check(now() == "none", "no name yet: " + now());
+                whole.N = "ChatGPT"; Check(now() == "none", "no chat open: " + now());
+            }
+            Set2(typeof(OpenChat), "window", IntPtr.Zero); Check(OpenChat.Read(IntPtr.Zero) == null, "no window, no open chat");
             Set2(typeof(ChatList), "rows", null); Set2(typeof(ChatList), "list", null); Again();
             Check(ChatList.Read(IntPtr.Zero, taskNames.Contains) == null, "no window"); taskNames.Clear();
         }

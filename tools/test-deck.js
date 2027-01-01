@@ -86,7 +86,7 @@ server.listen(0, '127.0.0.1', async () => {
   const pics = [man.Icon, man.CategoryIcon, man.Actions[0].Icon, man.Actions[0].States[0].Image];
   check(has(man.CodePath || man.CodePathWin) && pics.every(f => which === 'streamdeck' ? has(f + '.png') && has(f + '@2x.png') : has(f)), 'the manifest names files that exist');
   const action = man.Actions[0];
-  check(man.Name === 'TaskAlert' && action.Name === 'Task' && man.Version === (which === 'streamdeck' ? '1.2.0.0' : '1.2.0'), 'the manifest has the right names and version');
+  check(man.Name === 'TaskAlert' && action.Name === 'Task' && man.Version === (which === 'streamdeck' ? '1.3.0.0' : '1.3.0'), 'the manifest has the right names and version');
   check(/Claude sessions and ChatGPT tasks/.test(man.Description) && man.Description.endsWith('Unofficial, not affiliated with Anthropic or OpenAI.'), 'the description says what it shows and that it is unofficial');
   check(action.UUID === (U ? ACT : 'com.retch.taskalert.session') && (U ? man.UUID === 'com.ulanzi.ulanzistudio.taskalert' : which !== 'streamdeck' || man.UUID === 'com.retch.taskalert'), 'the ids match');
   // Added out of order: the keys must still fill left to right, top to bottom.
@@ -171,6 +171,20 @@ server.listen(0, '127.0.0.1', async () => {
     check(last('0_0') === 'p1' && last('1_0') === 'p2' && last('b3_1') === 'p1', 'two decks each show the sessions');
     sd('willDisappear', 'b3_1', 'deck2');
   }
+  // An encrypted file, made by the app's own code. The plugin gets its key from the real TaskAlert.exe.
+  const wrap = o => { const q = x => x.replace(/'/g, "''"), out = spawnSync('powershell', ['-NoProfile', '-Command',
+    `$a = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes('${q(path.join(root, 'dist', 'TaskAlert.exe'))}')); $m = $a.GetType('TaskAlert.DeckSeal').GetMethod('Wrap'); $m.Invoke($null, @('${q(JSON.stringify(o))}', ${process.pid}, $true))`], { encoding: 'utf8' }); return out.stdout.trim(); };
+  const whole = wrap({ running: true, pid: process.pid, state: 'working', pets: [some('sealed')] });
+  check(whole.includes('"sealed"') && !whole.includes(P('sealed')), 'the encrypted file does not show its pictures');
+  fs.writeFileSync(path.join(dir, 'deck.json'), whole); await sleep(1500);
+  check(last('0_0') !== 'sealed', 'nothing is shown without the key');
+  fs.copyFileSync(path.join(root, 'dist', 'TaskAlert.exe'), path.join(programs, 'TaskAlert.exe'));
+  for (let i = 0; i < 300 && last('0_0') !== 'sealed'; i++) await sleep(50);
+  check(last('0_0') === 'sealed', 'with the key from TaskAlert, the pets show');
+  const s1 = JSON.parse(whole), b1 = Buffer.from(s1.sealed, 'base64'); b1[40] ^= 1;
+  fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify({ ...s1, sealed: b1.toString('base64') })); await sleep(600); await until(() => last('0_0') === pic('off'));
+  check(!exited && last('0_0') === pic('off'), 'a changed file is refused');
+  fs.rmSync(path.join(programs, 'TaskAlert.exe'), { force: true, maxRetries: 5, retryDelay: 200 });
   // Broken or hostile files: the plugin keeps running and shows only pets that make sense.
   const file = path.join(dir, 'deck.json');
   for (const bad of ['', 'null', '[]', '"x"', '{', '{"running":true}', '{"running":true,"pid":-1,"pets":[{}]}', '\0\0\0', '['.repeat(50000), JSON.stringify({ running: true, pid: process.pid, state: {}, pets: 'x' }),

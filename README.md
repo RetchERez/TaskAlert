@@ -9,7 +9,7 @@ For Windows 10 and 11. It follows two apps, and you can switch either one off:
 
 | Pet | App | What gets a pet |
 |---|---|---|
-| A TV robot, unless you pick another | Claude desktop app | Each Claude Code session (the Code tab) |
+| A TV robot, unless you pick another | Claude desktop app, or Claude Code in a terminal | Each Claude Code session |
 | A blob, unless you pick another | ChatGPT desktop app from the Microsoft Store | Each Codex task, and each ordinary chat you use |
 
 Pick a pet for each app in the settings: TV Robot, Blob, Cat, Dog or Duck.
@@ -37,8 +37,8 @@ To update, run the new TaskAlert.exe the same way; your settings and pets are ke
 
 - Windows 10 or 11
 - .NET Framework 4.8, which is already part of Windows 10 (version 1903 or newer) and Windows 11
-- For Claude: the Claude desktop app, in English (TaskAlert looks for its English words, like "Running")
-- For ChatGPT: the ChatGPT desktop app from the Microsoft Store
+- For Claude: the Claude desktop app, in English (TaskAlert looks for its English words, like "Running"), or Claude Code in a terminal, in a recent version
+- For ChatGPT: the ChatGPT desktop app from the Microsoft Store, in English for ordinary chats
 
 ### Uninstall
 
@@ -86,9 +86,9 @@ TaskAlert is made for people who don't want one more program looking over their 
 
 | | |
 |---|---|
-| **Reads for Claude** | The names of buttons and sessions in Claude's window, through the interface Windows has for screen readers; Claude Code's logs in `%USERPROFILE%\.claude\projects`; Claude's version number |
-| **Reads for ChatGPT** | The names and status in the chat list of ChatGPT's window, through the interface Windows has for screen readers, but not the text of the chat; Codex's logs in `%USERPROFILE%\.codex\sessions`; the task names in `session_index.jsonl`; one entry of `.codex-global-state.sqlite` that says which task is open |
-| **Reads in Windows** | Which of the two apps is running or in front; your Windows version; a few settings, such as whether animations are on and whether TaskAlert starts with Windows; whether a deck plugin is installed |
+| **Reads for Claude** | The names of buttons and sessions in Claude's window, through the interface Windows has for screen readers; Claude Code's logs in `%USERPROFILE%\.claude\projects`; its list of running sessions, the `.json` files in `%USERPROFILE%\.claude\sessions`; Claude's version number |
+| **Reads for ChatGPT** | The names and status in the chat list of ChatGPT's window, the name of the open chat and whether it has a Stop button, through the interface Windows has for screen readers, but not the text of the chat; Codex's logs in `%USERPROFILE%\.codex\sessions`; the task names in `session_index.jsonl`; one entry of `.codex-global-state.sqlite` that says which task is open |
+| **Reads in Windows** | Which of the two apps is running or in front; your Windows version; a few settings, such as whether animations are on and whether TaskAlert starts with Windows; whether a deck plugin is installed; which window a terminal session is in; the names of browser windows, to notice when one is sharing your screen |
 | **Keeps** | A few small files on your PC, listed below |
 | **Sends** | Nothing, to anyone; there are no accounts, telemetry, update checks or crash reports of its own |
 
@@ -104,11 +104,11 @@ Everything is in `%LOCALAPPDATA%\TaskAlert`, and uninstalling deletes that folde
 | `pets.txt` | The names of sessions, tasks and chats with pets, encrypted, so the pets come back after a restart | **Clear Saved Data...**; a name goes when its pet does |
 | `log.txt`, `log.old.txt` | Events such as color changes, clicks and errors. **Off by default.** When on, it leaves names out unless you want them, writes a repeated error at most once an hour, and stays under about 400 KB | When you turn it off, and by itself 7 days after you turned it on (you can change that) |
 | `scan.txt` | The troubleshooting report, only if you run the scan; it holds no session names or chat text | The next time TaskAlert starts |
-| `deck.json` | **Only with a deck plugin.** The pictures for the keys. They are not encrypted, and they show shortened session and task names unless Private Mode is on | Emptied when you exit TaskAlert; deleted by **Clear Saved Data...**, and within seconds of TaskAlert running without a deck plugin |
+| `deck.json` | **Only with a deck plugin.** The pictures for the keys, with shortened session and task names unless names are hidden. Encrypted if TaskAlert is installed and the plugin is version 1.3 or newer | Emptied when you exit TaskAlert; deleted by **Clear Saved Data...**, and within seconds of TaskAlert running without a deck plugin |
 | `deck.lock` | Only with a deck plugin: an empty file that shows the deck TaskAlert is running | When you exit TaskAlert |
 | `deck-open.txt` | Only with a deck plugin: which key you pressed, without a name | Right after the key press |
 
-The encryption is Windows' own (DPAPI), so only your Windows account can read the names. **Settings... > Privacy** has **See What's Saved**, which opens the folder, and **Clear Saved Data...**.
+The encryption is Windows' own (DPAPI), so only your Windows account can read the names. The deck pictures use AES, with a new key at every start that DPAPI protects. **Never Save Names** keeps the names of sessions, tasks and chats out of `settings.ini`, `pets.txt` and the log; a deck plugin still gets its pictures. **Settings... > Privacy** has **See What's Saved**, which opens the folder, and **Clear Saved Data...**.
 
 **Private Mode** replaces names with "Session 1", "Session 2" and so on in everything TaskAlert shows or says: hover text, pop-ups, the voice, the menu and deck keys. It can't hide names in the apps' own windows, or in pop-ups Windows has already listed in its notification center.
 
@@ -129,11 +129,12 @@ TaskAlert reads what the two apps leave in view on your PC. Neither app has an o
 
 **ChatGPT**
 
-- Ordinary chats keep no log on your PC, so their status comes from the chat list in ChatGPT's sidebar. Keep the sidebar open, and the folder the chat is in; the window can be behind others
+- Ordinary chats keep no log on your PC, so their status comes from ChatGPT's window: the chat you have open, and the ones its sidebar shows. The window can be behind others
+- A chat in a closed folder or under Show More is only seen while it's open. If you leave it while it works, its pet stays yellow until you open it again, for up to 30 minutes
 - An ordinary chat gets its pet a few seconds after it starts to work, and only if TaskAlert is running at the time
-- While ChatGPT is minimized or its sidebar is closed, the pet of a chat may stay as it was; after 30 minutes a yellow one goes away until the list can be seen again
+- While ChatGPT is minimized or its sidebar is closed, the pet of a chat may stay as it was, and after 30 minutes a yellow one goes away until the list can be seen again
 - Chats are told apart by name, so two with the same name share a pet
-- Chats need the ChatGPT app in English; Codex tasks don't
+- Ordinary chats need the ChatGPT app in English, Codex tasks don't
 - Prompts asking you to approve a shell command don't show in Codex's logs, so a task waiting for one may stay yellow instead of turning red
 - A task that finished before TaskAlert started gets a pet if that was in the 3 hours before, or if it's your latest one from the last 24 hours; older ones, and any from before you signed in to Windows, don't
 - Question cards turn the pet red, and so does a reply that ends with a question mark, for up to 24 hours or until you write back
@@ -141,7 +142,10 @@ TaskAlert reads what the two apps leave in view on your PC. Neither app has an o
 
 **Claude**
 
-- Only Claude Code sessions in the Claude desktop app get pets; ordinary Claude chats don't
+- Only Claude Code sessions get pets, ordinary Claude chats don't
+- A session in a terminal gets its pet once it has something to do, and loses it when the session ends
+- Clicking its pet brings the terminal window forward, but can't pick the right tab in it
+- Claude Code inside WSL or on another computer isn't seen
 - An approval prompt can only be seen in Claude's window, and Claude stops updating that for other programs while it's minimized; keep the window open behind others if you want to be told about approvals
 - Sessions running in the cloud keep no log on your PC, so their pets catch up when Claude's session list is in view again
 
@@ -168,7 +172,7 @@ An update of either app can change what TaskAlert relies on. Don't depend on a p
 
 **Get there in one click**
 
-- Click a pet or its pop-up to open that session or task
+- Click a pet or its pop-up to open that session or task, or the terminal it runs in
 - **Open the Next One That Needs You** goes straight to whatever is waiting
 - Right-click any pet for a list of everything, with what each one is doing
 - Put your pets on the keys of an Elgato Stream Deck, a Stream Dock or a Ulanzi deck; press one to open it
@@ -187,6 +191,8 @@ An update of either app can change what TaskAlert relies on. Don't depend on a p
 
 - Never goes online: no networking code, no telemetry, no accounts, no update checks
 - Private Mode shows "Session 1" instead of names, for when you share your screen
+- While Chrome, Edge or a similar browser shares your screen or a window, names are hidden by themselves
+- Names can be kept in memory only, and never saved
 - While your PC is locked, pop-ups, the voice and deck keys leave names out by themselves
 - No log unless you turn one on
 - Saved names are encrypted for your Windows account
@@ -218,8 +224,8 @@ Right-click any pet for its menu; **Settings...** opens the rest. Changes are sa
 <summary><b>Everything in the settings window</b></summary>
 
 - **Alerts:** show a pop-up; play a sound, with its volume; repeat it every 10 seconds until you look at what finished (off by default); say it out loud (off by default), with a choice of voice and its own volume; stay quiet while you're in that app; quiet hours between two times you pick (off by default), for the sounds only or for pop-ups too; unmute everything
-- **Pets:** a live preview of everything you pick; a pet for each app; colors, ready-made or your own; how pets move while working and when they need you; which apps get pets; blink when done until you look (off by default); sort by color, red, yellow, green from left to right (off by default); add a summary pet for everything (off by default); remove finished pets you've looked at after 1 hour, 8 hours or 1 day (off by default); on Windows 10, keep all pets on the taskbar
-- **Privacy:** Private Mode; keep a log for troubleshooting (off by default), without names unless you want them; it turns itself off and is deleted after 7 days, or after the time you pick; turning it off deletes it too; see what's saved; clear saved data
+- **Pets:** a live preview of everything you pick; a pet for each app; colors, ready-made or your own; how pets move while working and when they need you; which apps get pets, and whether sessions in a terminal do; blink when done until you look (off by default); sort by color, red, yellow, green from left to right (off by default); add a summary pet for everything (off by default); remove finished pets you've looked at after 1 hour, 8 hours or 1 day (off by default); on Windows 10, keep all pets on the taskbar
+- **Privacy:** Private Mode; hide names while a browser shares your screen (on by default; it knows the English wording of Chrome, Edge and similar browsers, and doesn't notice other programs); never save names (off by default); keep a log for troubleshooting (off by default), without names unless you want them; it turns itself off and is deleted after 7 days, or after the time you pick; turning it off deletes it too; see what's saved; clear saved data
 - **General:** start with Windows; keep up while Claude is minimized (on by default; reads Claude Code's logs); troubleshooting scan; open the settings file; uninstall
 
 </details>

@@ -43,6 +43,7 @@ namespace TaskAlert
         // "<title> Running Cloud".
         public string[] RowBadges = new string[] { "Cloud" };
         public bool ShowClaude = true;    // pets for Claude's sessions
+        public bool ShowTerminal = true;  // pets for Claude Code sessions in a terminal
         public bool ShowChatGpt = true;   // pets for ChatGPT's tasks
         public bool MainPet = false;      // the overall pet; shown anyway while there are no session pets
         public string WorkingMotion = "dance";   // yellow pets: "dance", "pulse" (fade bright to dark and back) or "still"
@@ -67,6 +68,8 @@ namespace TaskAlert
         public bool KeepLog = false;             // write log.txt, for troubleshooting
         public bool HideNames = true;            // keep session names out of log.txt
         public bool PrivateMode = false;         // "Session 1" instead of names on the pets, pop-ups, voice, menu and deck
+        public bool HideWhileSharing = true;     // like private mode, while a browser shares the screen
+        public bool SaveNames = true;            // off: pets, and which ones are muted or kept, are forgotten when TaskAlert closes
         public int LogDays = 7;                  // the log turns itself off, and is deleted, this many days after it was turned on; 0 = never
         public string LogSince = "";             // the day it was turned on
         public string ClaudeVersion = "";        // the Claude app version last seen, to notice updates
@@ -265,6 +268,9 @@ namespace TaskAlert
                         case "popups": s.Popups = on; break;
                         case "sounds": s.Sounds = on; break;
                         case "showclaude": s.ShowClaude = on; break;
+                        case "showterminal": s.ShowTerminal = on; break;
+                        case "hidewhilesharing": s.HideWhileSharing = on; break;
+                        case "savenames": s.SaveNames = on; break;
                         case "showchatgpt": s.ShowChatGpt = on; break;
                         case "mainpet": s.MainPet = on; break;
                         case "workingmotion": s.WorkingMotion = OneOf(v, "dance", "pulse", "still"); break;
@@ -343,6 +349,9 @@ namespace TaskAlert
                 sb.AppendLine("Popups=" + (Popups ? "1" : "0"));
                 sb.AppendLine("Sounds=" + (Sounds ? "1" : "0"));
                 sb.AppendLine("ShowClaude=" + (ShowClaude ? "1" : "0"));
+                sb.AppendLine("ShowTerminal=" + (ShowTerminal ? "1" : "0"));
+                sb.AppendLine("HideWhileSharing=" + (HideWhileSharing ? "1" : "0"));
+                sb.AppendLine("SaveNames=" + (SaveNames ? "1" : "0"));
                 sb.AppendLine("ShowChatGpt=" + (ShowChatGpt ? "1" : "0"));
                 sb.AppendLine("MainPet=" + (MainPet ? "1" : "0"));
                 sb.AppendLine("WorkingMotion=" + WorkingMotion);
@@ -364,8 +373,8 @@ namespace TaskAlert
                 sb.AppendLine("RemoveDoneHours=" + RemoveDoneHours);
                 sb.AppendLine("QuietFrom=" + QuietFrom);
                 sb.AppendLine("QuietTo=" + QuietTo);
-                sb.AppendLine("Muted=" + Seal(JoinNames(Muted)));
-                sb.AppendLine("Kept=" + Seal(JoinNames(Kept)));
+                sb.AppendLine("Muted=" + (SaveNames ? Seal(JoinNames(Muted)) : ""));
+                sb.AppendLine("Kept=" + (SaveNames ? Seal(JoinNames(Kept)) : ""));
                 sb.AppendLine("KeepLog=" + (KeepLog ? "1" : "0"));
                 sb.AppendLine("HideNames=" + (HideNames ? "1" : "0"));
                 sb.AppendLine("PrivateMode=" + (PrivateMode ? "1" : "0"));

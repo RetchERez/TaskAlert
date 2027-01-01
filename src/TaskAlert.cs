@@ -33,9 +33,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("TaskAlert")]
 [assembly: AssemblyDescription("Tray pets for Claude sessions and ChatGPT tasks. Unofficial; not made or endorsed by Anthropic or OpenAI.")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Retch, all rights reserved. Claude is a trademark of Anthropic, PBC. ChatGPT is a trademark of OpenAI.")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyInformationalVersion("1.3.0")]
 // The Windows functions this app calls only ever come from the Windows folder, not from the folder the exe is in. (Windows
 // and .NET load more by themselves, so unpack a download into a new folder.)
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -44,7 +44,7 @@ namespace TaskAlert
 {
     static class Program
     {
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
         public const string QuitEventName = "Local\\TaskAlertQuit";
         public const string HelloEventName = "Local\\TaskAlertHello";
         public const string MutexName = "Local\\TaskAlertDesktopTray";
@@ -116,6 +116,8 @@ namespace TaskAlert
             Application.SetCompatibleTextRenderingDefault(false);
 
             // "TaskAlert.exe /quit" asks a running copy to close cleanly (so it removes its tray icons).
+            // The deck plugin asks for the key to deck.json (see DeckSeal.cs).
+            if (cmd == "deckkey") { Console.Out.Write(args.Length > 1 ? DeckSeal.Key(args[1]) : ""); Console.Out.Flush(); return; }
             if (cmd == "quit") { Installer.QuitRunning(); return; }
             if (cmd == "uninstall") { Installer.Uninstall(quiet); return; }
             // Run from anywhere else (e.g. Downloads): offer to install. "/portable" skips that.

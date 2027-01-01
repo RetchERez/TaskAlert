@@ -6,7 +6,7 @@
 //   deck-open.txt   written here when a key is pressed: the pet whose window to open
 'use strict';
 const net = require('net'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 
 // Ulanzi:  app.js <address> <port> <language>
 // Others:  app.js -port <port> -pluginUUID <id> -registerEvent <name> -info <json>
@@ -197,6 +197,29 @@ function isPet(p) {
   const n = p.frames.length;
   return (p.dance ? n === DANCE : p.pulse ? n === PULSE : p.blink ? n === 2 : n >= 1 && n <= PULSE) && p.frames.every(isPicture);
 }
+// From version 1.3 on deck.json is encrypted. Its key is in it too, encrypted by Windows for your account, and only
+// TaskAlert can ask Windows for it: that's asked once for each key. Undefined = no key yet.
+let keyFor = '', key = null, asking = false, askAfter = 0;
+function unsealed(d) {
+  if (!d || typeof d !== 'object' || typeof d.sealed !== 'string') return d;
+  if (typeof d.key !== 'string' || !/^[A-Za-z0-9+/=]{1,2000}$/.test(d.key)) return null;
+  if (d.key !== keyFor || !key) { askKey(d.key); return undefined; }
+  const all = Buffer.from(d.sealed, 'base64');
+  if (all.length < 64) return null;
+  const body = all.subarray(0, -32), mac = crypto.createHmac('sha256', key.subarray(32)).update(body).digest();
+  if (!crypto.timingSafeEqual(mac, all.subarray(-32))) return null;
+  const c = crypto.createDecipheriv('aes-256-cbc', key.subarray(0, 32), body.subarray(0, 16));
+  return JSON.parse(Buffer.concat([c.update(body.subarray(16)), c.final()]).toString('utf8'));
+}
+function askKey(sealedKey) {
+  if (asking || Date.now() < askAfter || !LOCAL) return;
+  asking = true;
+  execFile(EXE, ['/deckkey', sealedKey], { timeout: 10000, windowsHide: true }, (e, out) => {
+    asking = false;
+    if (!e && /^[0-9a-f]{128}$/.test(out)) { keyFor = sealedKey; key = Buffer.from(out, 'hex'); load(); draw(); }
+    else { askAfter = Date.now() + 10000; console.error('TaskAlert gave no key for deck.json'); }
+  });
+}
 function checked(d) {
   if (!d || typeof d !== 'object') return null;
   return { running: d.running === true && Number.isInteger(d.pid) && d.pid > 0, pid: d.pid, state: d.state,
@@ -217,7 +240,11 @@ function load() {
     if (!st) { data = null; stamp = ''; return; }
     s = st.mtimeMs + ':' + st.size;
     if (st.size > MAX_FILE) { data = null; stamp = s; return; }
-    if (s !== stamp) { data = checked(JSON.parse(fs.readFileSync(FILE, 'utf8').replace(/^\uFEFF/, ''))); stamp = s; fresh = true; }
+    if (s !== stamp) {
+      const d = unsealed(JSON.parse(fs.readFileSync(FILE, 'utf8').replace(/^\uFEFF/, '')));
+      if (d === undefined) return;             // its key is on the way
+      data = checked(d); stamp = s; fresh = true;
+    }
   } catch (e) {
     // Caught mid-write: keep what there was and try again next time. A file that stays broken isn't read over and over.
     if (e.code === 'ENOENT') { data = null; stamp = ''; }

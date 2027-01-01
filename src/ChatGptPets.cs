@@ -33,10 +33,11 @@ namespace TaskAlert
             g.App = s.ShowChatGpt ? ChatGptApp.Find() : new ChatGptApp.Found();
             if (!g.App.Running) return g;
             List<ChatRow> rows = ChatList.Read(g.App.Hwnd, gptLogs.IsTask);
-            if (gptChats.HasNew(rows, gptLogs.IsTask)) gptLogs.Hurry();
+            ChatRow open = OpenChat.Read(g.App.Hwnd);
+            if (gptChats.HasNew(rows, open, gptLogs.IsTask)) gptLogs.Hurry();
             g.Tasks = gptLogs.Read(DateTime.UtcNow, g.App.Started);
             bool unnamed = g.Tasks.Exists(delegate (GptTask t) { return t.State != "done" && t.Title.Length == 0; });
-            g.Tasks.AddRange(gptChats.Update(rows, Native.IsIconic(g.App.Hwnd), gptLogs.IsTask, unnamed, chatPets, g.App.Started, DateTime.UtcNow));
+            g.Tasks.AddRange(gptChats.Update(rows, open, Native.IsIconic(g.App.Hwnd), gptLogs.IsTask, unnamed, chatPets, g.App.Started, DateTime.UtcNow));
             // Which task is on screen only matters while one waits to be looked at.
             if (g.App.Foreground && gptUnseen) g.Open = OpenTaskReader.Read();
             return g;
@@ -75,6 +76,7 @@ namespace TaskAlert
         {
             if (!settings.ShowClaude) Apply(new ScanResult());
             if (!settings.ShowChatGpt) ApplyGpt(new GptScan { App = new ChatGptApp.Found() });
+            if (!settings.ShowTerminal) ApplyTerminals(new List<TermSession>());
             ShowOverall();
             Tick();
         }
@@ -204,6 +206,14 @@ namespace TaskAlert
                     bool ok = false;
                     for (int i = 0; i < 6 && !(ok = ChatList.Open(f.Hwnd, title)); i++) System.Threading.Thread.Sleep(400);
                     Log.Write("open: " + (ok ? "opened " : "ChatGPT's list doesn't show ") + Log.Name(title));
+                    ChatRow on = ok ? null : OpenChat.Read(f.Hwnd);
+                    if (ok || (on != null && on.Title == title)) return;
+                    try
+                    {
+                        invoker.BeginInvoke((MethodInvoker)delegate { Popup(BalloonIcon(), "Can't find this chat in ChatGPT's list",
+                            "It may be in a closed folder or under Show More. Once ChatGPT's list shows it, clicking the pet opens it.", false, null); });
+                    }
+                    catch { }
                 });
                 return;
             }
@@ -227,6 +237,7 @@ namespace TaskAlert
         {
             closedPets.Remove(key); closedNames.Remove(key);
             if (key.StartsWith(GptKey, StringComparison.Ordinal)) gptAgain.Add(key.Substring(GptKey.Length));
+            else if (key.StartsWith(TermKey, StringComparison.Ordinal)) termAgain.Add(key.Substring(TermKey.Length));
             else if (state != "off")
             {
                 // Green until the next look says otherwise: Claude's list has nothing to say about a session you've read.
@@ -252,6 +263,6 @@ namespace TaskAlert
         }
 
         Icon StillFor(SessionPet p) { return ArtOf(p).Still[p.State == "needs" ? "needs" : p.State == "working" || p.Background > 0 ? "working" : p.State == "off" ? "off" : "ready"]; }
-        Icon MainStill() { return (state == "off" && gptState != "off" ? gptArt : claudeArt).Still[Overall]; }
+        Icon MainStill() { return (state == "off" && termState == "off" && gptState != "off" ? gptArt : claudeArt).Still[Overall]; }
     }
 }

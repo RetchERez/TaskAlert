@@ -1,0 +1,39 @@
+# For a version tag: builds and tests like build.yml, and has GitHub sign a record that these files came from this
+# source. It doesn't publish anything: the files are put on the release page by hand, unchanged.
+name: Release files
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+  id-token: write       # both only for the signed record
+  attestations: write
+jobs:
+  files:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test
+        shell: powershell
+        run: .\build.ps1
+      - name: Test the deck plugin
+        run: node tools/test-deck.js
+      - name: Sign the record
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/TaskAlert.exe
+            dist/TaskAlert.streamDeckPlugin
+            dist/TaskAlert-StreamDock-plugin.zip
+            dist/TaskAlert-Ulanzi-plugin.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            dist/TaskAlert.exe
+            dist/TaskAlert.streamDeckPlugin
+            dist/TaskAlert-StreamDock-plugin.zip
+            dist/TaskAlert-Ulanzi-plugin.zip

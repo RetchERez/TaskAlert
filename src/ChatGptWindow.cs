@@ -21,7 +21,7 @@ namespace TaskAlert
     //   "Chat history" > ... > list item > button with the chat's name > a status: "Working", "Needs input", ...
     static class ChatList
     {
-        const string ListName = "Chat history";
+        internal const string ListName = "Chat history";
         const int ROLE_LISTITEM = 0x22, ROLE_BUTTON = 0x2B, ROLE_LINK = 0x1E, ROLE_TEXT = 0x29, ROLE_GRAPHIC = 0x28, ROLE_EDITTEXT = 0x2A, ROLE_STATUS = 0x17;
 
         class Row { public IAccessible Button; public string Title; public int Parts = -1; public ChatRow Last; }
@@ -165,9 +165,9 @@ namespace TaskAlert
             }
         }
 
-        static string Name(IAccessible a) { try { return a.get_accName(0); } catch { return null; } }
+        internal static string Name(IAccessible a) { try { return a.get_accName(0); } catch { return null; } }
         static int Parts(IAccessible a) { try { return a.accChildCount; } catch { return -1; } }
-        static int Role(IAccessible a) { try { object r = a.get_accRole(0); return r is int ? (int)r : 0; } catch { return 0; } }
+        internal static int Role(IAccessible a) { try { object r = a.get_accRole(0); return r is int ? (int)r : 0; } catch { return 0; } }
 
         // Right after it starts, ChatGPT's window tells such tools next to nothing until one of the newer kind asks.
         static void Wake(IntPtr hwnd)
@@ -183,15 +183,82 @@ namespace TaskAlert
         }
     }
 
-    // What the chat list says over time, as tasks for the pets. A chat counts from when it's seen working.
+    // The chat that is open in ChatGPT's window. The list doesn't show every chat (folders can be closed, and older ones sit
+    // behind "Show more"), but the open one has its name at the top, and a Stop button by the message box while its reply is
+    // being written. Only names of buttons are looked at; text is passed over.
+    static class OpenChat
+    {
+        const int ROLE_DOCUMENT = 0x0F, ROLE_BUTTON = 0x2B, ROLE_MENUBUTTON = 0x39, ROLE_TEXT = 0x29, ROLE_GRAPHIC = 0x28, ROLE_EDITTEXT = 0x2A, ROLE_LINK = 0x1E;
+        static IntPtr window;
+        static IAccessible page, header, box;   // the page, the button with the chat's name, and what the message box's buttons are in
+        static DateTime nextSearch = DateTime.MinValue;
+
+        // Null if no chat is open, or it can't be seen.
+        public static ChatRow Read(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return null;
+            if (hwnd != window) { window = hwnd; page = header = box = null; nextSearch = DateTime.MinValue; }
+            ChatRow r = Look();
+            if (r != null || !Scanner.Due(nextSearch, 4)) return r;
+            nextSearch = DateTime.UtcNow.AddSeconds(4);
+            page = header = box = null;
+            IAccessible root = Scanner.MsaaRoot(hwnd);
+            int budget = 4000;
+            if (root != null) Search(root, null, 0, ref budget);
+            return Look();
+        }
+
+        static ChatRow Look()
+        {
+            if (page == null || header == null || box == null) return null;
+            string name = ChatList.Name(header);
+            if (string.IsNullOrEmpty(name) || ChatList.Name(page) != name) return null;   // another one is being opened
+            List<IAccessible> buttons = Scanner.Kids(box);
+            bool known = false, stop = false;
+            foreach (IAccessible b in buttons)
+            {
+                string n = ChatList.Role(b) == ROLE_BUTTON ? ChatList.Name(b) : null;
+                if (IsBoxButton(n)) known = true;
+                if (n == "Stop") stop = true;
+            }
+            if (!known || ChatList.Name(header) != name) return null;
+            string title = Settings.CleanName(name);
+            return title.Length == 0 || title == "New chat" || title == "ChatGPT" ? null : new ChatRow { Title = title, State = stop ? "working" : "idle" };
+        }
+
+        static bool IsBoxButton(string n) { return n == "Stop" || n == "Dictate" || n == "Send" || n == "Send message" || n == "Send prompt"; }
+
+        // From the end, where the message box is: a long chat is never gone through first.
+        static void Search(IAccessible at, string name, int depth, ref int budget)
+        {
+            if (depth > 60) return;
+            List<IAccessible> kids = Scanner.Kids(at);
+            for (int i = kids.Count - 1; i >= 0; i--)
+            {
+                if (--budget < 0 || (header != null && box != null)) return;
+                IAccessible a = kids[i];
+                int role = ChatList.Role(a);
+                if (role == ROLE_TEXT || role == ROLE_GRAPHIC || role == ROLE_EDITTEXT || role == ROLE_LINK) continue;
+                if (role == ROLE_BUTTON) { if (box == null && name != null && IsBoxButton(ChatList.Name(a))) box = at; continue; }
+                if (role == ROLE_MENUBUTTON) { if (header == null && name != null && ChatList.Name(a) == name) header = a; continue; }
+                string n = ChatList.Name(a);
+                if (n == ChatList.ListName) continue;
+                bool doc = role == ROLE_DOCUMENT && !string.IsNullOrEmpty(n);
+                if (doc && name == null) page = a;
+                Search(a, doc && name == null ? n : name, depth + 1, ref budget);
+            }
+        }
+    }
+
+    // What the chat list and the open chat say over time, as tasks for the pets. A chat counts from when it's seen working.
     public class GptChats
     {
-        class Chat { public string Title, State, OldId; public bool Unread; public DateTime Last, Ended, GoneSince; public int Misses; }
+        class Chat { public string Title, State, OldId; public bool Unread, Hidden; public DateTime Last, Ended, GoneSince, Seen; public int Misses, Quiet; }   // Hidden: not in the list, only seen while it was open
         readonly Dictionary<string, Chat> chats = new Dictionary<string, Chat>();        // by number
         readonly Dictionary<string, DateTime> starting = new Dictionary<string, DateTime>();   // just seen working, by name
-        DateTime appStarted, fresh;   // fresh: when the list last said how things stand
+        DateTime appStarted;
 
-        // A list that can't be seen, or stands still, is believed for this long.
+        // What was last seen of a chat is believed for this long.
         static readonly TimeSpan Believed = TimeSpan.FromMinutes(30);
 
         // Chats go by name, so their number is made from it.
@@ -208,27 +275,37 @@ namespace TaskAlert
         }
 
         // Is something working in there that isn't known yet? Then it's worth looking for a new task's log right away.
-        public bool HasNew(List<ChatRow> rows, Func<string, bool> isTask)
+        public bool HasNew(List<ChatRow> rows, ChatRow open, Func<string, bool> isTask)
         {
+            if (open != null && open.State != "idle" && !isTask(open.Title) && !chats.ContainsKey(IdOf(open.Title))) return true;
             if (rows != null) foreach (ChatRow r in rows) if (r.State != "idle" && !isTask(r.Title) && !chats.ContainsKey(IdOf(r.Title))) return true;
             return false;
         }
 
-        // rows: null if the list can't be seen. still: the window is minimized, and may not keep its list up to date.
+        // rows: null if the list can't be seen. open: the chat on the screen, or null. still: the window is minimized, and may not keep its list up to date.
         // isTask: is this the name of a Codex task? Those have logs, which say more. unnamed: a running task has no name yet,
         // so a new row could be that one. pets: the names of chats that have a pet already.
-        public List<GptTask> Update(List<ChatRow> rows, bool still, Func<string, bool> isTask, bool unnamed, ICollection<string> pets, DateTime started, DateTime now)
+        public List<GptTask> Update(List<ChatRow> rows, ChatRow open, bool still, Func<string, bool> isTask, bool unnamed, ICollection<string> pets, DateTime started, DateTime now)
         {
-            if (started != appStarted) { chats.Clear(); starting.Clear(); appStarted = started; fresh = now; }   // whatever ran before is gone
-            if (rows != null)
+            if (started != appStarted) { chats.Clear(); starting.Clear(); appStarted = started; }   // whatever ran before is gone
+            if (rows != null || open != null)
             {
-                if (!still) fresh = now;
+                bool listed = rows != null;
+                rows = rows ?? new List<ChatRow>();
                 // Listed twice (pinned, say), or two chats with one name: they share a pet, and what needs you most decides.
                 Dictionary<string, ChatRow> byName = new Dictionary<string, ChatRow>();
                 foreach (ChatRow r in rows)
                 {
                     ChatRow o;
                     if (!byName.TryGetValue(r.Title, out o) || Rank(r.State) < Rank(o.State)) byName[r.Title] = r;
+                }
+                // The open one says it itself, whether it's in the list or not. It's on the screen, so not unread.
+                bool hidden = open != null && !byName.ContainsKey(open.Title);
+                if (open != null)
+                {
+                    ChatRow o;
+                    byName.TryGetValue(open.Title, out o);
+                    byName[open.Title] = new ChatRow { Title = open.Title, State = o != null && o.State != "idle" ? o.State : open.State, Was = o != null ? o.Was : null };
                 }
                 foreach (ChatRow r in byName.Values)
                 {
@@ -242,20 +319,26 @@ namespace TaskAlert
                     }
                 }
                 foreach (string title in pets)
-                    if (byName.ContainsKey(title) && !chats.ContainsKey(IdOf(title))) chats[IdOf(title)] = new Chat { Title = title, State = "done", Last = now };
+                    if (byName.ContainsKey(title) && !chats.ContainsKey(IdOf(title))) chats[IdOf(title)] = new Chat { Title = title, State = "done", Last = now, Seen = now };
                 foreach (KeyValuePair<string, Chat> kv in new List<KeyValuePair<string, Chat>>(chats))
                 {
                     Chat c = kv.Value; ChatRow r;
                     if (isTask(c.Title)) { chats.Remove(kv.Key); continue; }
                     if (!byName.TryGetValue(c.Title, out r))
                     {
+                        if (!listed || c.Hidden) continue;   // no news
                         // Archived, deleted, or in a folder you closed. Not at once: the list is rebuilt now and then.
                         if (c.Misses++ == 0) c.GoneSince = now;
                         if (c.Misses >= 3 && (now - c.GoneSince).TotalSeconds >= 5) chats.Remove(kv.Key);
                         continue;
                     }
                     c.Misses = 0; c.Unread = r.Unread;
-                    if (r.State != "idle") { c.State = r.State; c.Last = now; }
+                    bool only = hidden && c.Title == open.Title;
+                    c.Hidden = only && (c.Hidden || listed);
+                    if (!still) c.Seen = now;
+                    if (r.State != "idle") { c.State = r.State; c.Last = now; c.Quiet = 0; }
+                    // Going from one chat to another, the Stop button can be gone for a moment.
+                    else if (only && c.State != "done" && ++c.Quiet < 2) continue;
                     else if (c.State != "done") { c.State = "done"; c.Last = c.Ended = now; }
                 }
                 foreach (string title in new List<string>(starting.Keys)) { ChatRow r; if (!byName.TryGetValue(title, out r) || r.State == "idle") starting.Remove(title); }
@@ -266,14 +349,14 @@ namespace TaskAlert
                     if (!starting.TryGetValue(r.Title, out first)) { starting[r.Title] = now; continue; }
                     if (unnamed || (now - first).TotalSeconds < 3) continue;
                     starting.Remove(r.Title);
-                    chats[IdOf(r.Title)] = new Chat { Title = r.Title, State = r.State, Unread = r.Unread, Last = now };
+                    chats[IdOf(r.Title)] = new Chat { Title = r.Title, State = r.State, Unread = r.Unread, Last = now, Seen = now, Hidden = listed && hidden && r.Title == open.Title };
                 }
             }
             List<GptTask> l = new List<GptTask>();
             foreach (KeyValuePair<string, Chat> kv in chats)
             {
                 Chat c = kv.Value;
-                if (c.State != "done" && now - fresh > Believed) continue;   // nobody knows any more
+                if (now - c.Seen > Believed && (c.State != "done" || (c.Hidden && !c.Unread))) continue;   // nobody knows any more
                 l.Add(new GptTask { Id = kv.Key, Title = c.Title, State = c.State, LastUtc = c.Last, EndedUtc = c.Ended, Chat = true, Looked = !c.Unread, OldId = c.OldId });
                 c.OldId = null;
             }

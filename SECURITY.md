@@ -8,12 +8,17 @@ The only official downloads are on [this repository's Releases page](https://git
 
 The program has no code-signing certificate, so Windows may warn about an unknown publisher. Each release lists the SHA-256 of its files; to check yours, run `Get-FileHash TaskAlert.exe` in PowerShell and compare.
 
+From version 1.3 on, GitHub builds the files from the source here and keeps a signed record of it. With [GitHub's command line tool](https://cli.github.com), `gh attestation verify TaskAlert.exe --repo RetchERez/TaskAlert` checks that your file is one of them.
+
 ## What it can do
 
 - Read the names of buttons, links and sessions in Claude's window, through the accessibility interface Windows has for screen readers
 - Read Claude Code's logs in `%USERPROFILE%\.claude\projects`
+- Read the status of running Claude Code sessions, from the `.json` files in `%USERPROFILE%\.claude\sessions`; the `.key` files beside them are never opened
+- Look up which window a terminal session is in, and bring it forward when you ask for it
+- Read the names of browser windows, to hide names while one is sharing your screen
 - Read Codex's logs in `%USERPROFILE%\.codex\sessions`, the task names in `session_index.jsonl`, and one entry of the database `.codex-global-state.sqlite` that says which task is open
-- Read the names and status in the chat list of ChatGPT's window, through the same interface
+- Read the names and status in the chat list of ChatGPT's window, the name of the open chat and the names of its buttons, through the same interface
 - Open a session in Claude, by clicking it in Claude's list, a chat in ChatGPT, by clicking it in ChatGPT's list, or a task in ChatGPT, through the `codex://` link ChatGPT registers with Windows; only when you ask for it
 - Write its own files in `%LOCALAPPDATA%\TaskAlert`, and its startup, Start menu and uninstall entries for your Windows user
 - Start itself, Notepad, Explorer and Windows' taskbar settings, and Windows' command prompt to finish uninstalling
@@ -34,7 +39,7 @@ One item on that list can send mouse input. When you press a deck key, TaskAlert
 
 - **Names** of the sessions, tasks and chats with pets, and of ones you mute or keep. Windows encrypts them for your Windows account (DPAPI), so another user, or someone with a copy of the files, can't read them
 - **Your settings**, in plain text; they hold no passwords, and no setting can start a program
-- **Key pictures**, only with a deck plugin installed; they show shortened names unless Private Mode is on or the PC is locked, and are not encrypted
+- **Key pictures**, only with a deck plugin installed; they show shortened names unless names are hidden. Encrypted if TaskAlert is installed and the plugin is version 1.3 or newer; the plugin gets the key by starting `TaskAlert.exe /deckkey`, which only works in your Windows account
 - **A log**, only if you turn one on; it leaves names out unless you choose to have them there, and it turns itself off and is deleted after 7 days unless you pick another time
 - **A troubleshooting report**, only if you run the scan; it has no session names or chat text, and is deleted the next time TaskAlert starts
 

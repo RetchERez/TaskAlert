@@ -78,6 +78,7 @@ namespace TaskAlert
             }
             catch (Exception ex)
             {
+                Environment.ExitCode = 1;   // for winget, which installs without windows
                 if (progress != null) progress.Close();
                 if (!quiet) MessageBox.Show("TaskAlert couldn't be installed:\n\n" + ex.Message, "TaskAlert", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
