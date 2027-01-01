@@ -4,6 +4,7 @@
 
 - Press your own keyboard shortcut in Settings... > General. It's blank until you do, and a shortcut picked in 1.4 is kept
 - It says so if another program already has the keys you press
+- The settings now say what keeps up while ChatGPT is minimized
 
 ## 1.4.0 - December 31, 2026
 

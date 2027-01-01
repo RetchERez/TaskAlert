@@ -458,6 +458,8 @@ namespace TaskAlert
                 Header("Claude");
                 Box("Keep Up While Claude Is Minimized", s.ReadSessionLogs, delegate (bool on) { app.settings.ReadSessionLogs = on; }, true);
                 Note("Uses Claude Code's own logs to see when a session starts, stops or asks you a question.", 22);
+                Header("ChatGPT");
+                Note("Codex tasks keep up while ChatGPT is minimized. Regular chats need its window open, but it can be behind others.", 4);
                 Header("Keyboard Shortcut");
                 Label about = new Label(); about.AutoSize = true; about.MaximumSize = new Size(Px(400), 0);
                 about.ForeColor = SystemColors.GrayText; about.Margin = new Padding(Px(4), 0, 0, Px(6));
